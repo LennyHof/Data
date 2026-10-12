@@ -1,50 +1,57 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Data Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Data Integrity First
+Every data change MUST preserve defined schemas, types, constraints, and documented semantics.
+Transformations MUST reject or explicitly report invalid input rather than silently corrupting or
+discarding it. This keeps downstream results trustworthy.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Reproducible Workflows
+Data processing and analysis MUST be repeatable from recorded inputs, configuration, and
+documented steps. Any nondeterministic behavior or external dependency that can affect results
+MUST be identified. Reproducibility makes results verifiable and facilitates diagnosis.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Validation Before Delivery
+Changes that affect data, transformations, or outputs MUST include proportionate automated checks.
+Checks MUST cover relevant boundary cases and verify expected output shape and integrity.
+Validation catches regressions before they affect consumers.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Privacy and Least Privilege
+Data access MUST be limited to the minimum necessary for the task. Sensitive data MUST NOT be
+exposed in logs, examples, tests, or committed artifacts unless explicitly authorized and protected
+by applicable policy. These controls reduce avoidable privacy and security risk.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Simplicity and Traceability
+Implementations MUST use the simplest approach that meets documented requirements. Material
+decisions, assumptions, and data lineage MUST be recorded where needed to understand and verify
+results. Simplicity limits maintenance cost; traceability supports review and accountability.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Data and Security Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+Data sources, formats, assumptions, and destination expectations MUST be documented when they are
+not self-evident. Secrets and credentials MUST be kept out of source control. Access controls,
+retention, and handling of sensitive data MUST follow the applicable project and legal requirements.
+Where requirements are unknown, work MUST avoid increasing exposure and MUST record the gap for
+resolution.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Work MUST begin with clear requirements and acceptance criteria proportionate to its risk. Changes
+MUST be reviewed against this Constitution and validated with relevant automated checks before
+delivery. Reviews MUST consider data integrity, privacy, reproducibility, and failure handling.
+Exceptions MUST be documented with their rationale, scope, and an owner for resolution.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This Constitution governs project work. Amendments MUST be proposed as changes to this document,
+reviewed for impact on existing work, and approved by the project maintainers before adoption.
+Each amendment MUST update the version, amendment date, and Sync Impact Report; the report is
+temporary review material and MUST be removed before the amended document is committed.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Versioning follows semantic versioning: MAJOR for incompatible changes to principles or governance,
+MINOR for new principles, sections, or materially expanded requirements, and PATCH for clarifications
+or non-semantic corrections. Contributors and reviewers MUST check changes for compliance with the
+Constitution. Any justified exception MUST be documented as described in Development Workflow.
+
+**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-10-12
