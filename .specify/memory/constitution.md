@@ -1,3 +1,11 @@
+<!--
+Sync Impact Report
+Version change: 1.0.0 → 1.1.0 (materially expanded guidance under Simplicity and Traceability)
+Modified principles: V. Simplicity and Traceability (added code-comment writing requirements)
+Added sections: none
+Removed sections: none
+Follow-up TODOs: confirm the original ratification date
+-->
 # Data Constitution
 
 ## Core Principles
@@ -25,7 +33,11 @@ by applicable policy. These controls reduce avoidable privacy and security risk.
 ### V. Simplicity and Traceability
 Implementations MUST use the simplest approach that meets documented requirements. Material
 decisions, assumptions, and data lineage MUST be recorded where needed to understand and verify
-results. Simplicity limits maintenance cost; traceability supports review and accountability.
+results. Code comments MUST follow ASD-STE100 Simplified Technical English, where applicable, and
+Zinsser's principles of clear, concise writing. Use short sentences, common words, active voice, and
+one idea per sentence. Write instructions in the imperative. Comments MUST explain intent or
+non-obvious constraints, not repeat what the code does. Avoid filler and ambiguity. Simplicity limits
+maintenance cost; traceability supports review and accountability.
 
 ## Data and Security Constraints
 
@@ -54,4 +66,4 @@ MINOR for new principles, sections, or materially expanded requirements, and PAT
 or non-semantic corrections. Contributors and reviewers MUST check changes for compliance with the
 Constitution. Any justified exception MUST be documented as described in Development Workflow.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-10-12
+**Version**: 1.1.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-10-20
