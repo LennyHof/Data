@@ -139,7 +139,8 @@ membership and its optional element-type requirement.
 - **FR-004**: Each type MUST report its read-only properties and Type Level. Compare-level types
   MUST support recording required or provided types and compatibility checks. Access-level types
   MUST support those same operations and MUST also be eligible for use in schemas and variable
-  initialization.
+  initialization. This eligibility is a type-level capability; implementing schemas, variables, or
+  variable initialization is outside the scope of Phase 1.
 - **FR-005**: A primitive type MUST be atomic in the data model, regardless of its physical
   representation. Different primitive kinds MUST be incompatible.
 - **FR-006**: Integer types MUST support signed or unsigned encoding and 8-bit, 16-bit, 32-bit, or
@@ -196,6 +197,10 @@ membership and its optional element-type requirement.
   check that reports incompatibility with the names and relevant properties of both types.
 - **FR-023**: Type properties MUST be validated before a type description is created. A created
   type description MUST be read-only.
+
+### Non-Functional Requirements
+
+- **NFR-001**: Compatibility checks MUST terminate for any finite nested type descriptions.
 
 ### Key Entities *(include if feature involves data)*
 
