@@ -23,12 +23,12 @@
 - **Alternatives considered**: Importing the standard library would reduce textual includes, but conflicts with the instruction and introduces unnecessary toolchain fragility.
 - **Sources**: [Kitware: Import std in CMake 3.30](https://www.kitware.com/import-std-in-cmake-3-30/), [Clang standard C++ modules](https://clang.llvm.org/docs/StandardCPlusPlusModules.html).
 
-### Test approach and Visual Studio Code support
+### Google Test, CTest, and Visual Studio Code support
 
-- **Decision**: Register tests with CTest. Test translation units may import the library modules; any test framework remains header-included rather than imported as a module. Validate configure, build, and test from both command line and Visual Studio Code's CMake Tools workflow.
-- **Rationale**: The reviewed sources did not establish dependable native named-module support across common test frameworks or full module IntelliSense support in VS Code. Keeping test frameworks on their normal header-based integration avoids making framework modules a project prerequisite. Treat editor IntelliSense for module symbols as a toolchain-specific check, not a guaranteed feature.
-- **Alternatives considered**: Import a test framework as a module or claim full VS Code IntelliSense support. Neither is supported by sufficient evidence for this project baseline.
-- **Sources**: [MSVC modules overview](https://learn.microsoft.com/en-us/cpp/cpp/modules-cpp), [CMake C++ modules manual](https://cmake.org/cmake/help/latest/manual/cmake-cxxmodules.7.html).
+- **Decision**: Write tests with Google Test, link test executables to `GTest::gtest_main`, discover cases with CMake's `gtest_discover_tests`, and run them through CTest. Acquire Google Test with CMake FetchContent at a pinned upstream commit. Test translation units may import project modules; include Google Test through its conventional headers rather than importing it as a module. Validate configure, build, and test from the command line and Visual Studio Code's CMake Tools workflow.
+- **Rationale**: Google Test's official CMake quickstart uses FetchContent, the `GTest::gtest_main` target, and `gtest_discover_tests`. This integrates Google Test with CTest without adding a separate module-build requirement for the testing framework. Treat editor IntelliSense for module symbols as a toolchain-specific check, not a guaranteed feature.
+- **Alternatives considered**: Use another test framework, rely on CTest without Google Test, or import the framework as a module. These either conflict with the supplied project constraint or add avoidable toolchain uncertainty.
+- **Sources**: [Google Test CMake quickstart](https://google.github.io/googletest/quickstart-cmake.html), [CMake GoogleTest module](https://cmake.org/cmake/help/latest/module/GoogleTest.html), [MSVC modules overview](https://learn.microsoft.com/en-us/cpp/cpp/modules-cpp), [CMake C++ modules manual](https://cmake.org/cmake/help/latest/manual/cmake-cxxmodules.7.html).
 
 ## Implementation Checks
 

@@ -1,6 +1,6 @@
 # Feature Specification: Phase 1 Data Type System
 
-**Feature Branch**: `002-phase1-specification`
+**Feature Branch**: `001-phase1-specification`
 
 **Created**: 2026-10-20
 
@@ -10,6 +10,10 @@
 Source requirements: `SDDInput/Phase1Specify.md`.
 
 ## Clarifications
+
+### Session 2026-10-29
+
+- Q: How must Variable Size storage handle a numeric value? → A: Variable Size has no value; if the API allows a value to be specified, the system rejects it.
 
 ### Session 2026-10-20
 
@@ -117,6 +121,8 @@ membership and its optional element-type requirement.
 - Required integer or float storage is smaller than provided storage: the types are incompatible.
 - String encodings, storage strategies, or specified size and capacity values differ: the types
   are incompatible.
+- Variable Size storage has no numeric value. If the system allows one to be specified, the
+  description is invalid.
 - A provided list or sequence contains nested types: element compatibility is evaluated using the
   nested types' own rules.
 - Different primitive kinds or different composite kinds are compared: they are incompatible.
@@ -157,8 +163,9 @@ membership and its optional element-type requirement.
   storage MUST be at least as large as the provided storage.
 - **FR-010**: String types MUST support Byte and Utf8 encodings, and Fixed Size, Fixed Capacity,
   Initial Capacity, and Variable Size storage. Fixed Size, Fixed Capacity, and Initial Capacity
-  MUST include a numeric value in encoded bytes; Variable Size MUST NOT require one. A string MUST
-  be Access only when encoding and storage are both specified.
+  MUST include a numeric value in encoded bytes. Variable Size MUST have no numeric value; if the
+  system allows one to be specified, it MUST reject the description. A string MUST be Access only
+  when encoding and storage are both specified.
 - **FR-011**: String compatibility MUST be true when the required string omits both encoding and
   storage. Each property specified by the required string MUST be present in the provided string
   and match it exactly, including the numeric value for Fixed Size, Fixed Capacity, or Initial
@@ -168,7 +175,8 @@ membership and its optional element-type requirement.
 - **FR-013**: List types MUST represent ordered groups of values that can include duplicates.
   A list MUST support an optional element type and Fixed Size, Fixed Capacity, Initial Capacity,
   or Variable Size storage. Fixed Size, Fixed Capacity, and Initial Capacity MUST include a
-  numeric value; Variable Size MUST NOT require one.
+  numeric value. Variable Size MUST have no numeric value; if the system allows one to be
+  specified, it MUST reject the description.
 - **FR-014**: A list MUST specify an element type when it specifies storage. Otherwise, the system
   MUST report "List storage is specified, but not value type."
 - **FR-015**: Different composite kinds MUST be incompatible. List compatibility MUST require
