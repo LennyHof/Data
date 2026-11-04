@@ -9,7 +9,12 @@ This dynamic type system has two sides, type and value, and this first phase foc
 - To provide loosely specified data types for comparison only, or data types that are specific enough for a data provider to provide a variable that can capture values of that data type.
 
 # Type
-A type contains either a data type or a data type category, not both.
+A type contains either a data type or a data type category, not both, and a type ID.
+
+# Type Object Immutability
+Once constructed, a type object is immutable and only read-only methods exist to work with it.
+
+# Type Compatibility
 
 Type has two compatibility checks:
 - A method is-compatible-with that takes a required type and returns a boolean indicating if this type is compatible with the required type.
@@ -40,6 +45,13 @@ The initial TypeId enumeration labels corresponding to all initial data types an
 - Sequenceable
 
 The ordering of labels is concrete primitive types, then concrete composite types, then concrete data type categories.
+
+A to-string function returns a short, stable name of the type (e.g., “Integer”) given a type ID (e.g., Integer).
+
+# Type String Representation
+
+Users can obtain a fully descriptive representation of a type object that includes any properties of that type (e.g., “Integer{encoding: Signed, storage: 64-Bit“}). If no value has been defined for a type object’s optional property, then its value is “None” (e.g., “Integer{encoding: Signed, storage: None}”).
+
 
 # Data Type
 
@@ -78,6 +90,19 @@ A provided integer type is considered compatible with a required integer type as
 
 An integer type’s type level is Access if both its encoding and storage are provided, Compare otherwise.
 
+The integer type exposes the following prebuilt integer type objects:
+- type: an integer without a defined encoding or storage.
+- int8: an integer with signed encoding and 8-bit storage.
+- uint8: an integer with unsigned encoding and 8-bit storage.
+- int16: an integer with signed encoding and 16-bit storage.
+- uint16: an integer with unsigned encoding and 16-bit storage.
+- int32: an integer with signed encoding and 32-bit storage.
+- uint32: an integer with unsigned encoding and 32-bit storage.
+- int64: an integer with signed encoding and 64-bit storage.
+- uint64: an integer with unsigned encoding and 64-bit storage.
+
+All of these prebuilt integer type objects are returned wrapped in a reference-counted pointer.
+
 ## Float Type
 
 A float type represents an approximate real number and has one optional property: float storage.
@@ -89,6 +114,13 @@ A provided float type is considered compatible with a required float type as fol
 - If both the required and provided float types specify storage, they are compatible if the required float type’s storage is at least as large as the provided float type’s storage.
 
 A float type’s type level is Access if its storage is provided, Compare otherwise.
+
+The float type exposes the following prebuilt access level float type objects:
+- type: a float without a defined storage.
+- float32: a float with 32-bit storage.
+- float64: a float with 64-bit storage.
+
+All of these prebuilt float type objects are returned wrapped in a reference-counted pointer.
 
 ## String Type
 
@@ -103,7 +135,7 @@ A string type represents a sequence of characters with optional properties: stri
 
 **Initial Capacity**: The string has a specified initial capacity, which can grow if needed.
 
-**Variable Size**: The string’s size and capacity start at zero and grow as needed.
+**Variable Size**: The string’s size and capacity start at zero and grow as needed. A variable-size string has no associated numeric value, unlike the other storage options.
 
 A provided string type is considered compatible with a required string type as follows:
 - If the required string type specifies neither encoding nor storage, they are compatible.
@@ -113,6 +145,13 @@ A provided string type is considered compatible with a required string type as f
 - If both the required and provided string types specify storage, they are compatible only if the storage matches.
 
 A string type’s type level is Access if both encoding and storage are provided, Compare otherwise.
+
+The string type exposes the following prebuilt string type objects:
+- type: a string without a defined encoding or storage.
+- byteString: a string with byte encoding and variable storage.
+- utf8String: a string with UTF-8 encoding and variable storage.
+
+All of these prebuilt string type objects are returned wrapped in a reference-counted pointer.
 
 # Composite Type
 
@@ -133,7 +172,7 @@ The data library will initially support the following composite types:
 A list type represents an ordered grouping of potentially non-unique values that are of a specific data type. Thus, a list can contain other lists or other collection types, as collection types are data types, creating a potentially deep composite structure.
 
 A list type has two optional properties:
-- Value type: the type of the list’s elements.
+- Element type: the type of the list’s elements.
 - List Storage: one of Fixed Size, Fixed Capacity, Initial Capacity, and Variable Size.
 
 **Fixed Size**: The list has a specified fixed size.
@@ -142,32 +181,42 @@ A list type has two optional properties:
 
 **Initial Capacity**: The list has a specified initial capacity and can grow if needed.
 
-**Variable Size**: The list’s size and capacity start at zero and grow as needed.
+**Variable Size**: The list’s size and capacity start at zero and grow as needed. A variable-size list has no associated numeric value, unlike the other storage options.
 
-The list type builder returns an error or throws an exception if you specify a list’s storage but not its value type. The error message should be: List storage is specified, but not value type.
+The list type builder returns an error or throws an exception if you specify a list’s storage but not its element type. The error message should be: List storage is specified, but not element type.
 
 A provided list type is considered compatible with a required list type as follows:
-- If the required list type specifies neither value type nor storage, they are compatible.
-- If the required list type specifies a value type but the provided list type does not, they are incompatible.
+- If the required list type specifies neither element type nor storage, they are compatible.
+- If the required list type specifies a element type but the provided list type does not, they are incompatible.
 - If the required list type specifies storage but the provided list type does not, they are incompatible.
-- If both the required and provided list types specify a value type, they are compatible only if the provided list type’s value type is compatible with the required list type’s value type.
+- If both the required and provided list types specify a element type, they are compatible only if the provided list type’s element type is compatible with the required list type’s element type.
 - If both the required and provided list types specify storage, they are compatible only if the storage matches.
 
-A list type’s type level is Access if both its value type and list storage are specified, and the value type’s type level is Access; otherwise, Compare.
+A list type’s type level is Access if both its element type and list storage are specified, and the element type’s type level is Access; otherwise, Compare.
+
+The list type exposes the following prebuilt list type object:
+- type: a list without a defined element type or storage.
+
+This prebuilt list type object is returned wrapped in a reference-counted pointer.
 
 ## Sequence Type
 
 A sequence type represents a sequence of values that are of a specific data type.
 
 A sequence type has one optional property:
-- Value type: the type of the sequence's elements.
+- Element type: the type of the sequence's elements.
 
 A provided sequence type is considered compatible with a required sequence type as follows:
-- If the required sequence type does not specify a value type, they are compatible.
-- If the required sequence type specifies a value type but the provided sequence type does not, they are incompatible.
-- If both the required and provided sequence types specify a value type, they are compatible only if the provided sequence type’s value type is compatible with the required sequence type’s value type.
+- If the required sequence type does not specify a element type, they are compatible.
+- If the required sequence type specifies a element type but the provided sequence type does not, they are incompatible.
+- If both the required and provided sequence types specify a element type, they are compatible only if the provided sequence type’s element type is compatible with the required sequence type’s element type.
 
-A sequence type’s type level is Access if it has a value type and the value type’s type level is Access; otherwise, Compare.
+A sequence type’s type level is Access if it has a element type and the element type’s type level is Access; otherwise, Compare.
+
+The sequence type exposes the following prebuilt sequence type object:
+- type: a sequence without a defined element type.
+
+This prebuilt sequence type object is returned wrapped in a reference-counted pointer.
 
 # Data Type Category
 
@@ -178,8 +227,10 @@ A data type category represents a set of data types.
 When at least one of a provided type and a required type contains a data type category, compatibility is determined as follows:
 - A provided type containing a data type is compatible with a required type containing a data type category if the latter’s set of data types includes the provided data type. 
 - A provided type containing a data type category is incompatible with a required type containing a data type.
-- A provided type containing a data type category is compatible with a required type containing a data type category if all of the provided data type category’s set of data types are included in the required data type category's set of data types.
+- A provided type containing a data type category is compatible with a required type containing a data type category if the required data type category’s set of data types includes all of the provided data type category's set of data types.
 - When both the provided and required types contain the same concrete data type category, the provided concrete data type category evaluates compatibility based on the required one.
+
+You don’t need to compare data type categories where either one or both have an empty set of data types, as that is prohibited by design; each specified concrete data type category will have at least one data type that is in its category.
 
 ## Type Level
 
@@ -193,7 +244,12 @@ The data library will initially support the following data type categories:
 
 A numeric type represents the set of primitive types that represent numbers.
 
-Numeric’s data type set includes integer and float types.
+The Numeric data type set includes integer and float types.
+
+The numeric type exposes the following prebuilt numeric type object:
+- type: a default-constructed numeric type.
+
+This prebuilt numeric type object is returned wrapped in a reference-counted pointer.
 
 ## Collection Type
 
@@ -203,12 +259,17 @@ A collection’s data type set includes:
 - list type.
 
 A collection type has one optional property:
-- Value type: the type of the collection’s elements.
+- Element type: the type of the collection’s elements.
 
 A provided collection type is considered compatible with a required collection type as follows:
-- If the required collection type does not specify a value type, they are compatible.
-- If the required collection type specifies a value type but the provided collection type does not, they are incompatible.
-- If both the required and provided collection types specify a value type, they are compatible only if the provided collection type’s value type is compatible with the required collection type’s value type.
+- If the required collection type does not specify a element type, they are compatible.
+- If the required collection type specifies a element type but the provided collection type does not, they are incompatible.
+- If both the required and provided collection types specify a element type, they are compatible only if the provided collection type’s element type is compatible with the required collection type’s element type.
+
+The collection type exposes the following prebuilt collection type object:
+- type: a collection type without a defined element type.
+
+This prebuilt collection type object is returned wrapped in a reference-counted pointer.
 
 ## Sequenceable Type
 
@@ -219,13 +280,14 @@ A sequenceable type data type set includes:
 - sequence types.
 
 A sequenceable type has one optional property:
-- Value type: the type of the collection’s elements.
+- Element type: the type of the collection’s elements.
 
 A provided sequenceable type is considered compatible with a required sequenceable type as follows:
-- If the required sequenceable type does not specify a value type, they are compatible.
-- If the required sequenceable type specifies a value type but the provided sequenceable type does not, they are incompatible.
-- If both the provided and required sequenceable types specify a value type, they are compatible only if the provided sequenceable type’s value type is compatible with the required sequenceable type’s value type.
+- If the required sequenceable type does not specify a element type, they are compatible.
+- If the required sequenceable type specifies a element type but the provided sequenceable type does not, they are incompatible.
+- If both the provided and required sequenceable types specify a element type, they are compatible only if the provided sequenceable type’s element type is compatible with the required sequenceable type’s element type.
 
-# Type Builders
+The sequenceable type exposes the following prebuilt sequenceable type object:
+- type: a sequenceable type without a defined element type.
 
-Builders build types, whether based on a concrete data type category, a concrete primitive type, or a concrete composite type. These builders follow the fluent builder pattern and provide methods to initialize all properties of the concrete class. The builder performs all error checking on provided property values; concrete type constructors do not, and after construction, those concrete types are read-only, providing only methods to read their properties. Builders return a reference-counted smart pointer to a type object initialized with an initialized concrete data type category, a concrete primitive type, or a concrete composite type. 
+This prebuilt sequenceable type object is returned wrapped in a reference-counted pointer.
