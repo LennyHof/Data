@@ -1,0 +1,242 @@
+# Data Model: Phase 1 Type System
+
+**Branch**: `002-phase1-type-system` | **Date**: 2026-11-04 | **Plan**: [plan.md](./plan.md)
+
+All entities are immutable after construction. There are no state transitions; compatibility
+results are computed on request. Each concrete type computes and stores its type level during
+construction. A data type computes its description on first request and caches it for later
+requests.
+
+## Enumerations
+
+### TypeId (module `data.type_id`)
+
+Stable identifiers for the eight initial types, ordered primitive → composite → category
+(FR-002). Each has a stable short name (FR-003).
+
+| Value | Kind | Short name |
+|-------|------|------------|
+| `Integer` | Primitive | `Integer` |
+| `Float` | Primitive | `Float` |
+| `String` | Primitive | `String` |
+| `List` | Composite | `List` |
+| `Sequence` | Composite | `Sequence` |
+| `Numeric` | Category | `Numeric` |
+| `Collection` | Category | `Collection` |
+| `Sequenceable` | Category | `Sequenceable` |
+
+### TypeLevel (module `data.type_level`)
+
+| Value | Meaning |
+|-------|---------|
+| `Compare` | Usable for compatibility comparison only (FR-021) |
+| `Access` | Fully specified; usable in schemas and variable initialization; implies Compare (FR-021) |
+
+### IntegerEncoding — `Signed`, `Unsigned` (FR-009)
+
+### IntegerStorage — `B8`, `B16`, `B32`, `B64` (FR-009)
+
+### FloatStorage — `B32`, `B64` (FR-010)
+
+### StringEncoding — `Byte`, `Utf8` (FR-011)
+
+### Storage::Mode — `FixedSize`, `FixedCapacity`, `InitialCapacity`, `VariableSize` (FR-011, FR-015)
+
+## Entities
+
+### Storage (module `data.storage`)
+
+Shared storage descriptor for String and List.
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `mode` | `Storage::Mode` | required |
+| `value` | `std::optional<std::size_t>` | required for FixedSize, FixedCapacity, InitialCapacity; must be absent for VariableSize |
+
+- **Validation**: Construction rejects a missing value for sized modes and a present value for
+  VariableSize.
+- **Comparison** (clarified rule): two Storage values are compatible only when `mode` and
+  `value` are both equal.
+
+### Type (module `data.type`)
+
+Root immutable entity (FR-001). Holds exactly one `DataType` **or** one `DataTypeCategory` —
+never both — plus its `TypeId`.
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | `TypeId` | matches the contained data type or category |
+| `content` | one `DataType` or one `DataTypeCategory` | exactly one alternative (enforced by a variant) |
+
+- **Level**: `level()` returns the level computed and stored by the contained concrete type
+  during construction; categories store `Compare` (FR-021..023, FR-028).
+- **Description**: `describe()` returns a complete representation; the contained data type
+  formats and caches its description on first request, and unspecified optional properties
+  print as `None` (FR-005).
+- **Operations**: `is_compatible_with(required)` → bool; `check_compatibility(required)` →
+  `CompatibilityResult` with failure details (FR-006).
+
+### DataType (abstract, module `data.data_type`)
+
+Base for all primitive and composite types. Defines the virtual interface: kind, stored level,
+description, and kind-specific compatibility hooks. The description is initialized once on
+first use with thread-safe one-time initialization.
+
+### PrimitiveType (abstract, module `data.primitive_type`) — extends DataType
+
+Primitive types of different kinds are incompatible (FR-008).
+
+#### IntegerType (module `data.integer_type`)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `encoding` | `std::optional<IntegerEncoding>` | optional |
+| `storage` | `std::optional<IntegerStorage>` | optional |
+
+- **Level**: Compute during construction; store `Access` only when both `encoding` and
+  `storage` are specified, otherwise store `Compare` (FR-022).
+- **Compatibility (provided vs required)** (FR-009): a required property, when specified, must
+  be present in the provided type; encodings must match; provided storage width must be ≤
+  required storage width. A fully unconstrained required integer accepts any provided integer.
+
+#### FloatType (module `data.float_type`)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `storage` | `std::optional<FloatStorage>` | optional |
+
+- **Level**: Compute during construction; store `Access` only when `storage` is specified,
+  otherwise store `Compare` (FR-022).
+- **Compatibility** (FR-010): unconstrained required float accepts any float; otherwise
+  provided storage must be specified and ≤ required storage.
+
+#### StringType (module `data.string_type`)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `encoding` | `std::optional<StringEncoding>` | optional |
+| `storage` | `std::optional<Storage>` | optional |
+
+- **Validation** (FR-012): `Utf8` encoding with `FixedSize` storage is rejected with
+  diagnostic `Fixed-sized storage is unavailable for UTF-8 strings`.
+- **Level**: Compute during construction; store `Access` only when both `encoding` and
+  `storage` are specified, otherwise store `Compare` (FR-022).
+- **Compatibility** (FR-011): required properties must be present in the provided type and
+  match; when both specify storage, mode and numeric value must both match.
+
+### CompositeType (abstract, module `data.composite_type`) — extends DataType
+
+Composite types of different kinds are incompatible (FR-014). Element types nest via
+`std::shared_ptr<const Type>` and are compared recursively.
+
+#### ListType (module `data.list_type`)
+
+Ordered grouping that may contain duplicates (FR-015).
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `element_type` | `std::shared_ptr<const Type>` (optional) | any Type |
+| `storage` | `std::optional<Storage>` | requires `element_type` when specified |
+
+- **Validation** (FR-017): storage without an element type is rejected with diagnostic
+  `List storage is specified, but not element type`.
+- **Level** (FR-023): Compute during construction; store `Access` only when `storage` is
+  specified and `element_type` is Access-level, otherwise store `Compare`.
+- **Compatibility** (FR-016): every specified required property must be present and
+  compatible; element types compare recursively; when both specify storage, mode and numeric
+  value must both match.
+
+#### SequenceType (module `data.sequence_type`)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `element_type` | `std::shared_ptr<const Type>` (optional) | any Type |
+
+- **Level** (FR-023): Compute during construction; store `Access` only when `element_type`
+  is specified and Access-level, otherwise store `Compare`.
+- **Compatibility** (FR-019): unconstrained required Sequence accepts any Sequence; otherwise
+  the provided Sequence must specify an element type compatible with the required one.
+
+### DataTypeCategory (abstract, module `data.data_type_category`)
+
+A nonempty set of data types (FR-027). Every category stores level Compare during
+construction (FR-028).
+
+- **Compatibility rules** (FR-007, FR-027):
+  - Required category vs provided concrete type: compatible when the category includes the
+    provided type's kind and the provided type satisfies the category's specific rules
+    (element constraints).
+  - Provided category vs required concrete data type: never compatible.
+  - Provided category vs required category: compatible only when every type in the provided
+    category is included in the required category and the required category's specific rules
+    (element constraints) are satisfied.
+  - Element constraint (clarified rule): when the required category specifies an element
+    type, every provided type it includes — concrete List/Sequence or an included category —
+    must specify a compatible element type; a provided type without an element type is
+    incompatible.
+
+#### NumericCategory (module `data.numeric_category`)
+
+- **Members**: Integer, Float (FR-024). No properties.
+
+#### CollectionCategory (module `data.collection_category`)
+
+- **Members**: List (FR-025).
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `element_type` | `std::shared_ptr<const Type>` (optional) | element constraint |
+
+- **Compatibility**: a specified required element type must be compatible with the element
+  type of any provided type the category includes (concrete List or included category); a
+  provided type without an element type is incompatible (FR-025).
+
+#### SequenceableCategory (module `data.sequenceable_category`)
+
+- **Members**: List, Sequence (FR-026).
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `element_type` | `std::shared_ptr<const Type>` (optional) | element constraint |
+
+- **Compatibility**: a specified required element type must be compatible with the element
+  type of any provided type the category includes (concrete List/Sequence or included
+  category); a provided type without an element type is incompatible (FR-026).
+
+Category membership relations: Collection ⊂ Sequenceable (List ⊂ {List, Sequence}), so a
+provided Collection is compatible with a required Sequenceable (subject to element
+constraints), but not the reverse.
+
+### CompatibilityResult (module `data.compatibility`)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `compatible` | `bool` | overall result |
+| `details` | `std::string` | empty when compatible; on failure reports the first incompatibility found, identifying the provided and required type names and properties at the failing (possibly nested element) position (FR-006, US2 scenario 8) |
+
+## Predefined (initial) Types
+
+Prebuilt constants whose properties match the predefined forms (FR-013, FR-018, FR-020,
+FR-024..026). Each constant is exported from its respective concrete type module — there is
+no separate `initial_types` module:
+
+| Group | Exported from module | Constants |
+|-------|----------------------|-----------|
+| Integer | `data.integer_type` | unspecified; signed 8/16/32/64-bit; unsigned 8/16/32/64-bit |
+| Float | `data.float_type` | unspecified; 32-bit; 64-bit |
+| String | `data.string_type` | unspecified; Byte + VariableSize; UTF-8 + VariableSize |
+| List | `data.list_type` | unspecified |
+| Sequence | `data.sequence_type` | unspecified |
+| Numeric | `data.numeric_category` | unspecified category |
+| Collection | `data.collection_category` | unconstrained category |
+| Sequenceable | `data.sequenceable_category` | unconstrained category |
+
+## Relationships
+
+```text
+Type ──contains exactly one──▶ DataType ◀─┬─ PrimitiveType ◀─ IntegerType / FloatType / StringType
+      └─or exactly one──▶ DataTypeCategory └─ CompositeType ◀─ ListType / SequenceType
+DataTypeCategory ◀─ NumericCategory / CollectionCategory / SequenceableCategory
+ListType / SequenceType / CollectionCategory / SequenceableCategory ──element_type──▶ shared_ptr<const Type> (recursive)
+StringType / ListType ──storage──▶ Storage
+```
