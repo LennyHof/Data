@@ -19,7 +19,7 @@ suite, and spot-check the key behaviors from the spec.
 From the repository root (`D:\SDD\Data`):
 
 ```powershell
-# Configure (uses CMakePresets.json; preset names fixed at implementation)
+# Configure (uses the windows-debug preset from CMakePresets.json)
 cmake --preset windows-debug
 
 # Build the library and tests
@@ -48,6 +48,8 @@ Expected outcome: all tests pass. The suite covers each functional requirement g
 | Provided int64 vs required int32 | FR-009 | incompatible; detailed check names both types and the storage property |
 | UTF-8 string with FixedSize storage | FR-012 | rejected with `Fixed-sized storage is unavailable for UTF-8 strings` |
 | List storage without element type | FR-017 | rejected with `List storage is specified, but not element type` |
+| Storage with a zero value, a sized mode without a value, or Variable Size with a value | FR-029 | rejected with the exact mode-specific diagnostic |
+| A rejected definition produces no type and leaves existing types unchanged | FR-030 | no observable partial type |
 | List vs List with compatible elements but different storage mode or size/capacity value | FR-016, clarification 2026-11-04 | incompatible |
 | Nested list-of-list element comparison | FR-016 | recurses into element types |
 | Provided Integer vs required Numeric category | FR-024, FR-007 | compatible |
@@ -57,6 +59,7 @@ Expected outcome: all tests pass. The suite covers each functional requirement g
 | Required Sequenceable with element constraint vs provided concrete List with compatible element | FR-026, clarification 2026-11-04 | compatible |
 | Failed nested comparison detailed check | FR-006, clarification 2026-11-04 | details report the first incompatibility at its nested position |
 | Sequence with Compare-level element | FR-023 | sequence level is Compare |
+| Full type-level decision matrix: complete, partial, category-containing, and nested types | FR-021..023, FR-028 | levels match the per-kind rules in `tests/unit/type_level_tests.cpp` |
 | Predefined types (e.g., unsigned 16-bit integer, UTF-8/VariableSize string) | FR-013 | properties match the predefined forms |
 
 ## Manual smoke check (optional)

@@ -44,7 +44,7 @@ the spec. Validation uses GoogleTest driven by CTest.
 
 **Constraints**: Deterministic, allocation-light value semantics; immutable types after construction; diagnostics must reproduce the exact spec-mandated text; comments follow ASD-STE100 / Zinsser per the constitution
 
-**Scale/Scope**: 8 initial type identifiers, 5 concrete data types, 3 categories, ~14 modules (`.cppm`), ~25 predefined type constants (exported from their concrete type modules), 28 functional requirements
+**Scale/Scope**: 8 initial type identifiers, 5 concrete data types, 3 categories, 17 modules (`.cppm`), 20 predefined type constants (exported from their concrete type modules as accessor functions), 30 functional requirements
 
 ## Constitution Check
 
@@ -107,10 +107,11 @@ tests/
 ├── CMakeLists.txt                    # GoogleTest via FetchContent + CTest registration
 └── unit/
     ├── type_identity_tests.cpp       # US4/FR-001..005: ids, names, descriptions, stable levels, immutability
+    ├── type_level_tests.cpp          # US3/FR-021..023, FR-028: full level decision matrix
     ├── integer_type_tests.cpp        # FR-009, FR-022: encoding/storage rules, levels
     ├── float_type_tests.cpp          # FR-010, FR-022
-    ├── string_type_tests.cpp         # FR-011, FR-012, FR-022: storage modes, UTF-8 diagnostic
-    ├── list_type_tests.cpp           # FR-015..017, FR-023: recursion, storage diagnostic
+    ├── string_type_tests.cpp         # FR-011, FR-012, FR-022, FR-029, FR-030: storage modes, diagnostics
+    ├── list_type_tests.cpp           # FR-015..017, FR-023, FR-029, FR-030: recursion, diagnostics
     ├── sequence_type_tests.cpp       # FR-019, FR-023
     ├── category_tests.cpp            # FR-024..028: membership, category-vs-category
     ├── compatibility_tests.cpp       # FR-006..008: detailed checks, cross-kind rules

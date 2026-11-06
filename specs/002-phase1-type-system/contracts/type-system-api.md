@@ -49,6 +49,8 @@ public:
 
 - FixedSize / FixedCapacity / InitialCapacity require a numeric value; VariableSize forbids
   one (FR-011, FR-015).
+- A size or capacity value is a count greater than zero; invalid pairings and zero values
+  throw `std::invalid_argument` with the exact FR-029 diagnostics (see the error contract).
 - Equality is the compatibility rule for storage: same mode and same numeric value.
 
 ## Module `data.compatibility`
@@ -214,6 +216,14 @@ names fixed at implementation; forms fixed here (FR-013, FR-018, FR-020, FR-024.
 ## Description contract (`Type::describe()`)
 
 - Includes every property of the contained data type or category (FR-005).
+- The exact format is `ShortName(property: value, …)`, with properties in the kind-defined
+  order: Integer — encoding, storage; Float — storage; String — encoding, storage; List —
+  element type, storage; Sequence — element type; Collection and Sequenceable — element type;
+  Numeric has no properties and renders as its short name alone (FR-005).
+- A storage value renders as the mode name, followed by its numeric value in parentheses when
+  one is defined (for example `Fixed Size(10)`); an element type renders as the nested type's
+  full description. Example:
+  `List(element type: Integer(encoding: Signed, storage: 32 bits), storage: Fixed Size(10))`.
 - Unspecified optional properties render as the literal `None`.
 - Uses stable short names for type identification (FR-003; US4).
 - A data type formats its description on first request and reuses the cached result afterward.
@@ -225,4 +235,11 @@ names fixed at implementation; forms fixed here (FR-013, FR-018, FR-020, FR-024.
 |-----------|----------|
 | UTF-8 string with FixedSize storage | `std::invalid_argument`: `Fixed-sized storage is unavailable for UTF-8 strings` |
 | List storage without element type | `std::invalid_argument`: `List storage is specified, but not element type` |
-| Sized storage mode without value, or VariableSize with value | `std::invalid_argument` with a descriptive message |
+| Zero storage size or capacity value | `std::invalid_argument`: `Storage size or capacity must be greater than zero` |
+| Fixed Size storage without a value | `std::invalid_argument`: `Fixed Size storage is specified, but not its size` |
+| Fixed Capacity storage without a value | `std::invalid_argument`: `Fixed Capacity storage is specified, but not its capacity` |
+| Initial Capacity storage without a value | `std::invalid_argument`: `Initial Capacity storage is specified, but not its capacity` |
+| Variable Size storage with a value | `std::invalid_argument`: `Variable Size storage does not accept a size or capacity value` |
+
+A rejected definition produces no type: no partially constructed type is observable, and the
+rejection has no effect on existing types (FR-030).

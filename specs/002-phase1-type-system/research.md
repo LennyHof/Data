@@ -39,10 +39,17 @@ All Technical Context unknowns are resolved below. No NEEDS CLARIFICATION items 
 ## R3. Error handling for invalid type definitions
 
 - **Decision**: Throwing factory functions. Invalid definitions (FR-012 fixed-size UTF-8
-  string; FR-017 list storage without an element type) throw `std::invalid_argument` whose
-  `what()` text is exactly the spec-mandated diagnostic:
+  string; FR-017 list storage without an element type; FR-029 invalid storage values) throw
+  `std::invalid_argument` whose `what()` text is exactly the spec-mandated diagnostic:
   - `Fixed-sized storage is unavailable for UTF-8 strings`
   - `List storage is specified, but not element type`
+  - `Storage size or capacity must be greater than zero`
+  - `Fixed Size storage is specified, but not its size`
+  - `Fixed Capacity storage is specified, but not its capacity`
+  - `Initial Capacity storage is specified, but not its capacity`
+  - `Variable Size storage does not accept a size or capacity value`
+
+  A rejected definition produces no type (FR-030).
 - **Rationale**: Constitution Principle I requires invalid input to be rejected, not silently
   repaired. Exceptions keep the construction API simple (Principle V): a successfully created
   `Type` is always valid, so no partially-formed types can exist. `std::invalid_argument` is

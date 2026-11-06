@@ -1,0 +1,37 @@
+# GoogleTest (pinned tag) via FetchContent, registered with CTest.
+include(FetchContent)
+
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(data_library_tests
+    unit/type_identity_tests.cpp
+    unit/type_level_tests.cpp
+    unit/integer_type_tests.cpp
+    unit/float_type_tests.cpp
+    unit/string_type_tests.cpp
+    unit/list_type_tests.cpp
+    unit/sequence_type_tests.cpp
+    unit/category_tests.cpp
+    unit/compatibility_tests.cpp
+    unit/predefined_types_tests.cpp
+)
+
+target_link_libraries(data_library_tests
+    PRIVATE
+        data_library
+        GTest::gtest_main
+)
+
+set_target_properties(data_library_tests PROPERTIES
+    CXX_SCAN_FOR_MODULES ON
+)
+
+include(GoogleTest)
+gtest_discover_tests(data_library_tests)

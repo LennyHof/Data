@@ -5,7 +5,9 @@
 All entities are immutable after construction. There are no state transitions; compatibility
 results are computed on request. Each concrete type computes and stores its type level during
 construction. A data type computes its description on first request and caches it for later
-requests.
+requests. A rejected type definition throws `std::invalid_argument` with the exact mandated
+diagnostic and produces no type; no partially constructed type is observable, and the
+rejection has no effect on existing types (FR-030).
 
 ## Enumerations
 
@@ -53,8 +55,12 @@ Shared storage descriptor for String and List.
 | `mode` | `Storage::Mode` | required |
 | `value` | `std::optional<std::size_t>` | required for FixedSize, FixedCapacity, InitialCapacity; must be absent for VariableSize |
 
-- **Validation**: Construction rejects a missing value for sized modes and a present value for
-  VariableSize.
+- **Validation** (FR-029): A size or capacity value is a count and must be greater than zero;
+  a zero value is rejected with `Storage size or capacity must be greater than zero`. A missing
+  value for a sized mode is rejected with `Fixed Size storage is specified, but not its size`,
+  `Fixed Capacity storage is specified, but not its capacity`, or `Initial Capacity storage is
+  specified, but not its capacity` for the respective mode. A present value for VariableSize is
+  rejected with `Variable Size storage does not accept a size or capacity value`.
 - **Comparison** (clarified rule): two Storage values are compatible only when `mode` and
   `value` are both equal.
 
@@ -70,9 +76,14 @@ never both — plus its `TypeId`.
 
 - **Level**: `level()` returns the level computed and stored by the contained concrete type
   during construction; categories store `Compare` (FR-021..023, FR-028).
-- **Description**: `describe()` returns a complete representation; the contained data type
-  formats and caches its description on first request, and unspecified optional properties
-  print as `None` (FR-005).
+- **Description** (FR-005): `describe()` returns the complete representation in the exact
+  format `ShortName(property: value, …)`, with properties in the kind-defined order. Unspecified
+  optional properties print as `None`. A storage value renders as the mode name followed by its
+  numeric value in parentheses when one is defined (for example `Fixed Size(10)`); an element
+  type renders as the nested type's full description; Numeric has no properties and renders as
+  its short name alone. The contained data type formats and caches its description on first
+  request. Example:
+  `List(element type: Integer(encoding: Signed, storage: 32 bits), storage: Fixed Size(10))`.
 - **Operations**: `is_compatible_with(required)` → bool; `check_compatibility(required)` →
   `CompatibilityResult` with failure details (FR-006).
 
@@ -212,7 +223,7 @@ constraints), but not the reverse.
 | Field | Type | Rules |
 |-------|------|-------|
 | `compatible` | `bool` | overall result |
-| `details` | `std::string` | empty when compatible; on failure reports the first incompatibility found, identifying the provided and required type names and properties at the failing (possibly nested element) position (FR-006, US2 scenario 8) |
+| `details` | `std::string` | empty when compatible — a successful detailed check reports no diagnostic details; on failure reports the first incompatibility found, containing the FR-005 descriptions of the provided and required types at the failing position and, when the failure occurs within an element type, a statement of the nested element position (FR-006, US2 scenario 8) |
 
 ## Predefined (initial) Types
 

@@ -1,0 +1,34 @@
+# Build output
+build/
+bin/
+obj/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# CMake
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Testing/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Misc
+*.log
+*.tmp
+*.swp
+.env*
+.DS_Store
+Thumbs.db
