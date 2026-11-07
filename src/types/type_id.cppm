@@ -7,9 +7,9 @@ export module data.type_id;
 namespace data {
 
 /**
- * @brief Stable identifiers for the initial types.
+ * @brief Stable identifiers for the supported types.
  *
- * The order is primitive types, composite types, then categories (FR-002).
+ * The order is primitive types, composite types, then categories.
  */
 export enum class TypeId {
     Integer,      ///< Primitive integer type.
@@ -23,22 +23,10 @@ export enum class TypeId {
 };
 
 /**
- * @brief Return the stable short name for an initial type identifier (FR-003).
+ * @brief Return the stable type ID name for a supported type identifier.
  * @param id The type identifier.
- * @return The short name, for example "Integer".
+ * @return The type ID name, for example "Integer".
  */
-export [[nodiscard]] constexpr auto short_name(TypeId id) -> std::string_view {
-    switch (id) {
-        case TypeId::Integer: return "Integer";
-        case TypeId::Float: return "Float";
-        case TypeId::String: return "String";
-        case TypeId::List: return "List";
-        case TypeId::Sequence: return "Sequence";
-        case TypeId::Numeric: return "Numeric";
-        case TypeId::Collection: return "Collection";
-        case TypeId::Sequenceable: return "Sequenceable";
-    }
-    return "Unknown";
-}
+export [[nodiscard]] auto type_id_name(TypeId id) -> std::string_view;
 
 }  // namespace data

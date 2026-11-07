@@ -1,4 +1,7 @@
-# The data_library static library: C++23 module interface units only.
+# The data_library static library.
+# Module interface units and internal partitions (.cppm) go in the
+# CXX_MODULES file set; module implementation units (.cpp) are ordinary
+# sources.
 add_library(data_library STATIC)
 
 target_compile_features(data_library PUBLIC cxx_std_23)
@@ -12,8 +15,11 @@ target_sources(data_library
         FILE_SET CXX_MODULES FILES
             types/type_id.cppm
             types/type_level.cppm
-            types/storage.cppm
             types/compatibility.cppm
+            types/detail/detail.cppm
+            types/detail/lazy_description.cppm
+            types/detail/diagnostics.cppm
+            types/storage.cppm
             types/data_type.cppm
             types/primitive_type.cppm
             types/composite_type.cppm
@@ -27,4 +33,18 @@ target_sources(data_library
             types/categories/numeric_category.cppm
             types/categories/collection_category.cppm
             types/categories/sequenceable_category.cppm
+    PRIVATE
+        types/type_id.cpp
+        types/storage.cpp
+        types/data_type.cpp
+        types/data_type_category.cpp
+        types/type.cpp
+        types/primitive_types/integer_type.cpp
+        types/primitive_types/float_type.cpp
+        types/primitive_types/string_type.cpp
+        types/composite_types/list_type.cpp
+        types/composite_types/sequence_type.cpp
+        types/categories/numeric_category.cpp
+        types/categories/collection_category.cpp
+        types/categories/sequenceable_category.cpp
 )

@@ -1,22 +1,26 @@
 # Data Model: Phase 1 Type System
 
-**Branch**: `002-phase1-type-system` | **Date**: 2026-11-04 | **Plan**: [plan.md](./plan.md)
+**Branch**: `002-phase1-type-system` | **Date**: 2026-11-06 | **Plan**: [plan.md](./plan.md)
 
 All entities are immutable after construction. There are no state transitions; compatibility
-results are computed on request. Each concrete type computes and stores its type level during
-construction. A data type computes its description on first request and caches it for later
-requests. A rejected type definition throws `std::invalid_argument` with the exact mandated
-diagnostic and produces no type; no partially constructed type is observable, and the
-rejection has no effect on existing types (FR-030).
+results are computed on request. A `Type` is non-copyable (deleted copy constructor and copy
+assignment), owns its single data type or category through `std::unique_ptr`, and is created
+only by factory functions that return `std::shared_ptr<const Type>`. Each concrete type
+computes and stores its type level during construction. A data type or data type category
+computes its description on first request and caches it for later requests. A rejected type
+definition throws `std::invalid_argument` with the exact mandated diagnostic and produces no
+type; no partially constructed type is observable, and the rejection has no effect on
+existing types (FR-030).
 
 ## Enumerations
 
 ### TypeId (module `data.type_id`)
 
-Stable identifiers for the eight initial types, ordered primitive → composite → category
-(FR-002). Each has a stable short name (FR-003).
+Stable identifiers for the eight supported types, ordered primitive → composite → category
+(FR-002). Each has a stable type ID name — the short name required by FR-003 — returned by
+`type_id_name`.
 
-| Value | Kind | Short name |
+| Value | Kind | Type ID name |
 |-------|------|------------|
 | `Integer` | Primitive | `Integer` |
 | `Float` | Primitive | `Float` |
@@ -67,22 +71,26 @@ Shared storage descriptor for String and List.
 ### Type (module `data.type`)
 
 Root immutable entity (FR-001). Holds exactly one `DataType` **or** one `DataTypeCategory` —
-never both — plus its `TypeId`.
+never both — plus its `TypeId`. Non-copyable: the copy constructor and copy assignment
+operator are deleted; instances are created by factory functions, returned as
+`std::shared_ptr<const Type>`, and passed around as shared pointers. `Type` exposes no name
+accessor; consumers obtain the name with `type_id_name(type->id())`.
 
 | Field | Type | Rules |
 |-------|------|-------|
 | `id` | `TypeId` | matches the contained data type or category |
-| `content` | one `DataType` or one `DataTypeCategory` | exactly one alternative (enforced by a variant) |
+| `content` | `std::unique_ptr` to one `DataType` or one `DataTypeCategory` | exactly one alternative, uniquely owned — the content is never shared or copied |
 
 - **Level**: `level()` returns the level computed and stored by the contained concrete type
   during construction; categories store `Compare` (FR-021..023, FR-028).
 - **Description** (FR-005): `describe()` returns the complete representation in the exact
-  format `ShortName(property: value, …)`, with properties in the kind-defined order. Unspecified
+  format `TypeIdName(property: value, …)` — FR-005's `ShortName` is the type ID name — with
+  properties in the kind-defined order. Unspecified
   optional properties print as `None`. A storage value renders as the mode name followed by its
   numeric value in parentheses when one is defined (for example `Fixed Size(10)`); an element
   type renders as the nested type's full description; Numeric has no properties and renders as
-  its short name alone. The contained data type formats and caches its description on first
-  request. Example:
+  its type ID name alone. The contained data type or category formats and caches its
+  description on first request. Example:
   `List(element type: Integer(encoding: Signed, storage: 32 bits), storage: Fixed Size(10))`.
 - **Operations**: `is_compatible_with(required)` → bool; `check_compatibility(required)` →
   `CompatibilityResult` with failure details (FR-006).
@@ -171,7 +179,8 @@ Ordered grouping that may contain duplicates (FR-015).
 ### DataTypeCategory (abstract, module `data.data_type_category`)
 
 A nonempty set of data types (FR-027). Every category stores level Compare during
-construction (FR-028).
+construction (FR-028). The description is initialized once on first use with thread-safe
+one-time initialization, like a data type's description.
 
 - **Compatibility rules** (FR-007, FR-027):
   - Required category vs provided concrete type: compatible when the category includes the
@@ -225,11 +234,12 @@ constraints), but not the reverse.
 | `compatible` | `bool` | overall result |
 | `details` | `std::string` | empty when compatible — a successful detailed check reports no diagnostic details; on failure reports the first incompatibility found, containing the FR-005 descriptions of the provided and required types at the failing position and, when the failure occurs within an element type, a statement of the nested element position (FR-006, US2 scenario 8) |
 
-## Predefined (initial) Types
+## Predefined (supported) Types
 
 Prebuilt constants whose properties match the predefined forms (FR-013, FR-018, FR-020,
-FR-024..026). Each constant is exported from its respective concrete type module — there is
-no separate `initial_types` module:
+FR-024..026). Each constant is an accessor function returning `std::shared_ptr<const Type>`,
+exported from its respective concrete type module — there is no separate supported-types
+aggregation module:
 
 | Group | Exported from module | Constants |
 |-------|----------------------|-----------|
@@ -245,9 +255,10 @@ no separate `initial_types` module:
 ## Relationships
 
 ```text
-Type ──contains exactly one──▶ DataType ◀─┬─ PrimitiveType ◀─ IntegerType / FloatType / StringType
-      └─or exactly one──▶ DataTypeCategory └─ CompositeType ◀─ ListType / SequenceType
+Type ──owns exactly one (unique_ptr)──▶ DataType ◀─┬─ PrimitiveType ◀─ IntegerType / FloatType / StringType
+      └─or exactly one (unique_ptr)──▶ DataTypeCategory └─ CompositeType ◀─ ListType / SequenceType
 DataTypeCategory ◀─ NumericCategory / CollectionCategory / SequenceableCategory
+factories / predefined accessors ──▶ shared_ptr<const Type>
 ListType / SequenceType / CollectionCategory / SequenceableCategory ──element_type──▶ shared_ptr<const Type> (recursive)
 StringType / ListType ──storage──▶ Storage
 ```

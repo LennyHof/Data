@@ -1,8 +1,7 @@
-// Full type-level decision matrix (US3; FR-021..023, FR-028).
+// Full type-level decision matrix: every kind, each missing required property,
+// categories, and nested element levels (FR-021..023, FR-028).
 
 #include <gtest/gtest.h>
-
-#include <memory>
 
 import data.type;
 import data.type_level;
@@ -18,107 +17,86 @@ import data.sequenceable_category;
 
 namespace {
 
-auto shared(data::Type type) -> std::shared_ptr<const data::Type> {
-    return std::make_shared<const data::Type>(std::move(type));
+using data::IntegerEncoding;
+using data::IntegerStorage;
+using data::FloatStorage;
+using data::Storage;
+using data::StringEncoding;
+using data::TypeLevel;
+
+// Integer (FR-022): Access only when both encoding and storage are specified.
+TEST(TypeLevelTests, IntegerLevels) {
+    EXPECT_EQ(data::make_integer()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_integer(IntegerEncoding::Signed)->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_integer({}, IntegerStorage::B32)->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_integer(IntegerEncoding::Signed, IntegerStorage::B32)->level(),
+              TypeLevel::Access);
 }
 
-TEST(TypeLevel, IntegerLevelMatrix) {
-    // Access requires both encoding and storage (FR-022).
-    EXPECT_EQ(data::make_integer().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_integer(data::IntegerEncoding::Signed).level(),
-              data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_integer(std::nullopt, data::IntegerStorage::B32).level(),
-              data::TypeLevel::Compare);
+// Float (FR-022): Access only when storage is specified.
+TEST(TypeLevelTests, FloatLevels) {
+    EXPECT_EQ(data::make_float()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_float(FloatStorage::B64)->level(), TypeLevel::Access);
+}
+
+// String (FR-022): Access only when both encoding and storage are specified.
+TEST(TypeLevelTests, StringLevels) {
+    EXPECT_EQ(data::make_string()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_string(StringEncoding::Byte)->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_string({}, Storage(Storage::Mode::VariableSize))->level(),
+              TypeLevel::Compare);
     EXPECT_EQ(
-        data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32).level(),
-        data::TypeLevel::Access);
+        data::make_string(StringEncoding::Byte, Storage(Storage::Mode::VariableSize))->level(),
+        TypeLevel::Access);
 }
 
-TEST(TypeLevel, FloatLevelMatrix) {
-    // Access requires storage (FR-022).
-    EXPECT_EQ(data::make_float().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_float(data::FloatStorage::B64).level(), data::TypeLevel::Access);
+// List (FR-023): Access only when storage and an Access-level element type are
+// specified.
+TEST(TypeLevelTests, ListLevels) {
+    EXPECT_EQ(data::make_list()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_list(data::int32())->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_list(data::integer(), Storage(Storage::Mode::VariableSize))->level(),
+              TypeLevel::Compare);
+    EXPECT_EQ(data::make_list(data::int32(), Storage(Storage::Mode::VariableSize))->level(),
+              TypeLevel::Access);
 }
 
-TEST(TypeLevel, StringLevelMatrix) {
-    // Access requires both encoding and storage (FR-022).
-    EXPECT_EQ(data::make_string().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_string(data::StringEncoding::Byte).level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_string(std::nullopt,
-                                data::Storage(data::Storage::Mode::VariableSize))
-                  .level(),
-              data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_string(data::StringEncoding::Utf8,
-                                data::Storage(data::Storage::Mode::VariableSize))
-                  .level(),
-              data::TypeLevel::Access);
+// Sequence (FR-023): Access only when the element type is specified and
+// Access-level.
+TEST(TypeLevelTests, SequenceLevels) {
+    EXPECT_EQ(data::make_sequence()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequence(data::integer())->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequence(data::int32())->level(), TypeLevel::Access);
 }
 
-TEST(TypeLevel, ListLevelMatrix) {
-    // Access requires storage and an Access-level element type (FR-023).
-    const auto access_element = shared(
-        data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32));
-    const auto compare_element = shared(data::make_integer());
-
-    EXPECT_EQ(data::make_list().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_list(access_element).level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_list(compare_element,
-                              data::Storage(data::Storage::Mode::FixedSize, 10))
-                  .level(),
-              data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_list(access_element,
-                              data::Storage(data::Storage::Mode::FixedSize, 10))
-                  .level(),
-              data::TypeLevel::Access);
+// Categories (FR-028): every category reports Compare.
+TEST(TypeLevelTests, CategoryLevels) {
+    EXPECT_EQ(data::make_numeric()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_collection()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_collection(data::int32())->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequenceable()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequenceable(data::int32())->level(), TypeLevel::Compare);
 }
 
-TEST(TypeLevel, SequenceLevelMatrix) {
-    // Access requires an Access-level element type (FR-023).
-    const auto access_element = shared(data::make_float(data::FloatStorage::B32));
-    const auto compare_element = shared(data::make_float());
-
-    EXPECT_EQ(data::make_sequence().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_sequence(compare_element).level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_sequence(access_element).level(), data::TypeLevel::Access);
+// FR-021: a type that contains a category reports Compare, even nested.
+TEST(TypeLevelTests, CategoryContainingTypesReportCompare) {
+    const auto list_of_numeric =
+        data::make_list(data::numeric(), Storage(Storage::Mode::VariableSize));
+    EXPECT_EQ(list_of_numeric->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequence(data::collection())->level(), TypeLevel::Compare);
 }
 
-TEST(TypeLevel, EveryCategoryReportsCompare) {
-    // FR-028: categories always report Compare.
-    EXPECT_EQ(data::make_numeric().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_collection().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_sequenceable().level(), data::TypeLevel::Compare);
-
-    const auto access_element = shared(
-        data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B8));
-    EXPECT_EQ(data::make_collection(access_element).level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_sequenceable(access_element).level(), data::TypeLevel::Compare);
-}
-
-TEST(TypeLevel, CategoryElementMakesCompositeCompare) {
-    // A type that contains a category element is not fully specified (FR-021).
-    const auto category_element = shared(data::make_numeric());
-    EXPECT_EQ(data::make_list(category_element,
-                              data::Storage(data::Storage::Mode::VariableSize))
-                  .level(),
-              data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_sequence(category_element).level(), data::TypeLevel::Compare);
-}
-
-TEST(TypeLevel, NestedElementLevelsPropagate) {
-    // Nested Access elements produce Access composites (FR-023).
-    const auto int32_element = shared(
-        data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32));
-    const auto access_sequence = shared(data::make_sequence(int32_element));
-    EXPECT_EQ(data::make_list(access_sequence,
-                              data::Storage(data::Storage::Mode::InitialCapacity, 2))
-                  .level(),
-              data::TypeLevel::Access);
-
-    const auto compare_inner_list = shared(data::make_list(int32_element));
-    EXPECT_EQ(data::make_list(compare_inner_list,
-                              data::Storage(data::Storage::Mode::VariableSize))
-                  .level(),
-              data::TypeLevel::Compare);
+// Nested element levels propagate through composites.
+TEST(TypeLevelTests, NestedElementLevelsPropagate) {
+    const auto access_inner = data::make_list(data::int32(), Storage(Storage::Mode::FixedSize, 4));
+    EXPECT_EQ(data::make_list(access_inner, Storage(Storage::Mode::VariableSize))->level(),
+              TypeLevel::Access);
+    const auto compare_inner = data::make_list(data::int32());
+    EXPECT_EQ(data::make_list(compare_inner, Storage(Storage::Mode::VariableSize))->level(),
+              TypeLevel::Compare);
+    // A Sequence with a Compare-level element reports Compare.
+    EXPECT_EQ(data::make_sequence(compare_inner)->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_sequence(access_inner)->level(), TypeLevel::Access);
 }
 
 }  // namespace

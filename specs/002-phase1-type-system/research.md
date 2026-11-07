@@ -1,6 +1,6 @@
 # Research: Phase 1 Type System
 
-**Branch**: `002-phase1-type-system` | **Date**: 2026-11-04 | **Plan**: [plan.md](./plan.md)
+**Branch**: `002-phase1-type-system` | **Date**: 2026-11-06 | **Plan**: [plan.md](./plan.md)
 
 All Technical Context unknowns are resolved below. No NEEDS CLARIFICATION items remain.
 
@@ -59,21 +59,32 @@ All Technical Context unknowns are resolved below. No NEEDS CLARIFICATION items 
     factory and pushes error handling onto every call site; rejected for simplicity.
   - *Error codes / nullable returns*: Rejected — easy to ignore, which violates Principle I.
 
-## R4. Immutability and nested element types
+## R4. Ownership, immutability, and nested element types
 
-- **Decision**: `Type` is an immutable value type. Nested element types (List/Sequence
-  elements, category element constraints) are held via `std::shared_ptr<const Type>` so types
-  compose recursively, copy cheaply, and can never mutate after construction. Optional
-  properties use `std::optional`.
+- **Decision**: `Type` is immutable and non-copyable: its copy constructor and copy
+  assignment operator are deleted. A `Type` owns its single data type or category through
+  `std::unique_ptr`, because that content is never shared or copied. Every factory function
+  returns `std::shared_ptr<const Type>`, never a `Type` object, and types circulate only as
+  shared pointers. Nested element types (List/Sequence elements, category element
+  constraints) are held via `std::shared_ptr<const Type>` so types compose recursively,
+  share cheaply, and can never mutate after construction. Optional properties use
+  `std::optional`.
 - **Rationale**: The spec requires that a created type's identity, properties, and level never
-  change (US4 scenario 3) and that element comparisons recurse (FR-016). Shared ownership of
-  const nodes is the simplest structure that supports arbitrary nesting with value semantics.
+  change (US4 scenario 3) and that element comparisons recurse (FR-016). Deleting the copy
+  operations enforces the pass-by-shared-pointer convention at compile time and prevents
+  accidental slicing or duplication. `std::unique_ptr` content ownership states the
+  single-owner relationship directly and avoids reference-count overhead where sharing never
+  happens. Shared ownership of const `Type` nodes is the simplest structure that supports
+  arbitrary nesting with safe concurrent reads.
 - **Alternatives considered**:
-  - *Deep-copying `std::unique_ptr` trees*: Correct but needs hand-written clone logic; more
-    code for no behavioral gain.
-  - *Type-erased `std::variant` tree only*: A `std::variant` holds the data-type-or-category
-    alternative inside `Type`, but nesting still needs indirection; variant alone cannot
-    express recursion.
+  - *Copyable value-type `Type`*: Rejected — the plan instructions require deleted copy
+    operations; types always travel as shared pointers.
+  - *`std::shared_ptr` for the owned data type/category*: Rejected — the content is never
+    shared; unique ownership is simpler and cheaper.
+  - *Deep-copying `std::unique_ptr` trees for elements*: Correct but needs hand-written clone
+    logic; more code for no behavioral gain.
+  - *Factories returning `Type` by value*: Rejected — a non-copyable type would force move
+    ceremony on every call site and contradicts the shared-pointer convention.
 
 ## R5. Polymorphism and concepts
 
@@ -111,10 +122,13 @@ All Technical Context unknowns are resolved below. No NEEDS CLARIFICATION items 
 
 - **Decision**: Doxygen-format comments (`/** ... */` with `@brief`, `@param`, `@return`,
   `@throws`) on every exported entity. Comment prose follows ASD-STE100 and Zinsser rules:
-  short sentences, active voice, one idea per sentence, imperative instructions.
-- **Rationale**: Plan instructions require Doxygen format; the constitution (Principle V)
-  dictates the writing style. No Doxygen build target is required in this phase — the format
-  itself is the deliverable.
+  short sentences, active voice, one idea per sentence, imperative instructions. Doxygen
+  comments never reference spec requirements (such as "FR-006"); implementation comments may
+  include such references for traceability.
+- **Rationale**: Plan instructions require Doxygen format and forbid spec references in API
+  documentation, because consumers of the API do not have the spec; implementation comments
+  are for maintainers, who do. The constitution (Principle V) dictates the writing style. No
+  Doxygen build target is required in this phase — the format itself is the deliverable.
 - **Alternatives considered**: Plain comments or Markdown docs — rejected; instructions
   mandate Doxygen format.
 
@@ -141,32 +155,82 @@ All Technical Context unknowns are resolved below. No NEEDS CLARIFICATION items 
   `data.integer_type`; Float constants in `data.float_type`; String constants in
   `data.string_type`; the unspecified List and Sequence constants in `data.list_type` and
   `data.sequence_type`; the Numeric, Collection, and Sequenceable category constants in their
-  category modules. No separate `initial_types` module exists.
+  category modules. Each constant is an accessor function returning
+  `std::shared_ptr<const Type>`. No separate supported-types aggregation module exists.
 - **Rationale**: Plan instructions require placing predefined type constants in their
-  respective concrete type modules. Co-location keeps each kind's factory, rules, and
-  predefined forms in one module (Principle V) and lets consumers import only the kinds they
-  use. Constants are exposed as functions returning `const Type&` to avoid cross-module
-  static-initialization-order issues.
+  respective concrete type modules and returning predefined types as shared pointers of type
+  objects. Co-location keeps each kind's factory, rules, and predefined forms in one module
+  (Principle V) and lets consumers import only the kinds they use. Constants are exposed as
+  accessor functions returning `std::shared_ptr<const Type>` backed by function-local static
+  instances: initialization is deterministic and thread-safe, every caller shares one
+  instance, and the result plugs directly into element-type parameters.
 - **Alternatives considered**:
-  - *Single `data.initial_types` aggregation module*: Rejected — contradicts the plan
+  - *Single aggregation module for all supported types*: Rejected — contradicts the plan
     instructions and couples every consumer to every kind.
-  - *Exported global `Type` objects*: Rejected — dynamic initialization order across module
-    units is unspecified; accessor functions with local statics are deterministic.
+  - *Exported global `Type` objects or `const Type&` accessors*: Rejected — dynamic
+    initialization order across module units is unspecified, `Type` is non-copyable, and the
+    plan instructions require shared-pointer returns.
 
 ## R10. Type-level computation and lazy description caching
 
 - **Decision**: Compute and store each concrete type's `TypeLevel` during construction.
-  Compute a data type's description on its first request and cache it for later requests.
-  Use `std::once_flag` and `std::call_once` for the per-instance description cache so
-  simultaneous first requests initialize it safely and only once.
+  Compute a data type's or data type category's description on its first request and cache it
+  for later requests. Use `std::once_flag` and `std::call_once` for the per-instance
+  description cache so simultaneous first requests initialize it safely and only once. The
+  cache helper is shared library-internal code (see R11).
 - **Rationale**: Type levels depend only on immutable construction properties, so computing
-  them once avoids repeated classification. Many data types may never need a description;
-  lazy initialization avoids formatting and allocating one until requested, while caching
-  avoids repeating that work afterward. `std::call_once` provides the required one-time,
-  thread-safe initialization using the standard library.
+  them once avoids repeated classification. Many data types and categories may never need a
+  description; lazy initialization avoids formatting and allocating one until requested,
+  while caching avoids repeating that work afterward. `std::call_once` provides the required
+  one-time, thread-safe initialization using the standard library.
 - **Alternatives considered**:
   - *Recompute the level or description on every request*: Rejected — performs work that
-    cannot change for immutable data types.
+    cannot change for immutable objects.
   - *Eagerly build every description in the constructor*: Rejected — incurs formatting and
     allocation costs for types whose descriptions are never requested.
   - *Unsynchronized mutable optional cache*: Rejected — concurrent first requests could race.
+
+## R11. Module organization: implementation units and internal partitions
+
+- **Decision**: Split each class module into up to three kinds of units:
+  - a module interface unit (`.cppm`) that exports the class and its factory and predefined
+    accessors with declarations and trivial inline definitions only;
+  - module implementation units (`.cpp`, `module data.x;`) that hold all non-trivial
+    method/function definitions;
+  - internal partitions (`.cppm`, `module data.x:detail;`) for definitions a module's own
+    units share without exporting them.
+
+  Definitions used by multiple modules that are not part of the public interface — the
+  one-time description cache, mandated diagnostic text and throw helpers, and description
+  rendering — live in `.cppm` partition files of the dedicated library-internal `data.detail`
+  module. C++ permits a partition to be imported only by units of its own module, so
+  cross-module internals need a module of their own; `data.detail` is imported only by
+  library code, is excluded from the documented public API, and consumers never import it.
+  CMake lists all `.cppm` files (interfaces and partitions) in the `CXX_MODULES` file set and
+  implementation units as ordinary sources; its dependency scanner orders compilation, and
+  MSVC compiles partitions and implementation units with the proper flags automatically.
+- **Rationale**: Plan instructions require implementation units for non-trivial definitions
+  and internal partitions for shared non-public definitions. Keeping interfaces thin
+  stabilizes importers against implementation edits and reduces rebuild cascades. A single
+  detail module gives shared internals one home while keeping them out of the contract.
+- **Alternatives considered**:
+  - *One big `data` module with all classes as partitions*: Would let internals be true
+    internal partitions, but contradicts the one-class-one-module instruction and makes every
+    change rebuild the whole module.
+  - *Header files for shared internals*: Rejected — plan instructions prefer modules over
+    headers.
+  - *Duplicating helpers per module*: Rejected — duplicate logic violates Principle V.
+
+## R12. Naming and terminology
+
+- **Decision**: The function that returns a `TypeId`'s stable name is `type_id_name`
+  (module `data.type_id`), and comments call its result the "type ID name". `Type` provides
+  no `short_name` (or other name) method; consumers obtain the name with
+  `type_id_name(type->id())`. Project documents and comments refer to the initial types as
+  "supported types". Spec FR-003's "short names" are exactly the type ID names.
+- **Rationale**: Plan instructions mandate `type_id_name` over `short_name`, forbid a name
+  method on `Type` because the type ID already provides the name, and require the
+  "supported types" term. One name source avoids drift between duplicate accessors.
+- **Alternatives considered**: A `short_name` free function and a convenience `Type` name
+  method — rejected by explicit instruction; the convenience duplicate adds API surface
+  without new information.

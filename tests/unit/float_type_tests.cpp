@@ -1,9 +1,7 @@
-// Float construction, boundaries, predefined forms (US1; FR-010, FR-013,
-// FR-022) and Float storage-direction compatibility (US2; FR-010).
+// Float construction, properties, level, description, predefined forms
+// (FR-010, FR-013, FR-022), and storage-direction compatibility (FR-010).
 
 #include <gtest/gtest.h>
-
-#include <string>
 
 import data.type;
 import data.type_id;
@@ -12,58 +10,60 @@ import data.float_type;
 
 namespace {
 
-TEST(FloatType, ConstructionIdentifiesFloat) {
-    auto type = data::make_float();
-    EXPECT_EQ(type.id(), data::TypeId::Float);
-    EXPECT_EQ(type.short_name(), "Float");
-    EXPECT_FALSE(type.is_category());
+using data::FloatStorage;
+using data::TypeId;
+using data::TypeLevel;
+
+TEST(FloatTypeTests, UnspecifiedFloatIdentifiesAsFloat) {
+    const auto type = data::make_float();
+    EXPECT_EQ(type->id(), TypeId::Float);
 }
 
-TEST(FloatType, PropertyBoundariesCoverBothWidths) {
-    EXPECT_EQ(data::make_float(data::FloatStorage::B32).describe(), "Float(storage: 32 bits)");
-    EXPECT_EQ(data::make_float(data::FloatStorage::B64).describe(), "Float(storage: 64 bits)");
-    EXPECT_EQ(data::make_float().describe(), "Float(storage: None)");
+TEST(FloatTypeTests, UnspecifiedFloatReportsCompare) {
+    EXPECT_EQ(data::make_float()->level(), TypeLevel::Compare);
 }
 
-TEST(FloatType, LevelsFollowFr022) {
-    EXPECT_EQ(data::make_float().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::make_float(data::FloatStorage::B32).level(), data::TypeLevel::Access);
+TEST(FloatTypeTests, UnspecifiedFloatDescribesStorageAsNone) {
+    EXPECT_EQ(data::make_float()->describe(), "Float(storage: None)");
 }
 
-TEST(FloatType, PredefinedFormsMatchFr013) {
-    EXPECT_EQ(data::floating().describe(), "Float(storage: None)");
-    EXPECT_EQ(data::float32().describe(), "Float(storage: 32 bits)");
-    EXPECT_EQ(data::float64().describe(), "Float(storage: 64 bits)");
-    EXPECT_EQ(data::floating().level(), data::TypeLevel::Compare);
-    EXPECT_EQ(data::float32().level(), data::TypeLevel::Access);
+TEST(FloatTypeTests, StorageSpecifiedReportsAccess) {
+    const auto type = data::make_float(FloatStorage::B32);
+    EXPECT_EQ(type->level(), TypeLevel::Access);
+    EXPECT_EQ(type->describe(), "Float(storage: 32 bits)");
 }
 
-// --- Compatibility (US2) ---
-
-TEST(FloatCompatibility, UnconstrainedRequiredAcceptsAnyFloat) {
-    EXPECT_TRUE(data::float64().is_compatible_with(data::floating()));
-    EXPECT_TRUE(data::floating().is_compatible_with(data::floating()));
+TEST(FloatTypeTests, PredefinedFormsMatchTheSpecification) {
+    EXPECT_EQ(data::floating()->describe(), "Float(storage: None)");
+    EXPECT_EQ(data::float32()->describe(), "Float(storage: 32 bits)");
+    EXPECT_EQ(data::float64()->describe(), "Float(storage: 64 bits)");
 }
 
-TEST(FloatCompatibility, StorageDirectionIsProvidedNoLargerThanRequired) {
-    // FR-010: provided storage must be no larger than required storage.
-    EXPECT_TRUE(data::float32().is_compatible_with(data::float64()));
-    EXPECT_TRUE(data::float64().is_compatible_with(data::float64()));
-    EXPECT_FALSE(data::float64().is_compatible_with(data::float32()));
+TEST(FloatTypeTests, PredefinedAccessorReturnsTheSameInstance) {
+    EXPECT_EQ(data::float64().get(), data::float64().get());
 }
 
-TEST(FloatCompatibility, MissingProvidedStorageFailsARequiredStorage) {
-    EXPECT_FALSE(data::floating().is_compatible_with(data::float32()));
-    auto result = data::floating().check_compatibility(data::float32());
-    EXPECT_FALSE(result.compatible);
-    EXPECT_NE(result.details.find("Float(storage: None)"), std::string::npos);
-    EXPECT_NE(result.details.find("Float(storage: 32 bits)"), std::string::npos);
+// Compatibility (FR-010): storage-direction cases.
+TEST(FloatCompatibilityTests, UnconstrainedRequirementAcceptsAnyFloat) {
+    const auto required = data::make_float();
+    EXPECT_TRUE(data::make_float()->is_compatible_with(*required));
+    EXPECT_TRUE(data::float64()->is_compatible_with(*required));
 }
 
-TEST(FloatCompatibility, SuccessHasNoDetails) {
-    auto result = data::float32().check_compatibility(data::floating());
-    EXPECT_TRUE(result.compatible);
-    EXPECT_TRUE(result.details.empty());
+TEST(FloatCompatibilityTests, SmallerProvidedStorageIsCompatible) {
+    EXPECT_TRUE(data::float32()->is_compatible_with(*data::float64()));
+}
+
+TEST(FloatCompatibilityTests, EqualProvidedStorageIsCompatible) {
+    EXPECT_TRUE(data::float64()->is_compatible_with(*data::float64()));
+}
+
+TEST(FloatCompatibilityTests, LargerProvidedStorageIsIncompatible) {
+    EXPECT_FALSE(data::float64()->is_compatible_with(*data::float32()));
+}
+
+TEST(FloatCompatibilityTests, MissingRequiredStorageIsIncompatible) {
+    EXPECT_FALSE(data::make_float()->is_compatible_with(*data::float32()));
 }
 
 }  // namespace

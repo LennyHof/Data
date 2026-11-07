@@ -1,13 +1,11 @@
 export module data.composite_type;
 
 import data.data_type;
-import data.type_id;
-import data.type_level;
 
 namespace data {
 
 /**
- * @brief Abstract base for data types that contain values of another type (FR-014).
+ * @brief Abstract base for data types that contain values of another type.
  *
  * Composite types of different kinds are incompatible. Element types nest and
  * are compared recursively.

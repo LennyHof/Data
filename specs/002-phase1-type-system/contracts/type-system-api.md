@@ -1,10 +1,13 @@
 # Contract: Type System Public API (C++23 Modules)
 
-**Branch**: `002-phase1-type-system` | **Date**: 2026-11-04 | **Data model**: [../data-model.md](../data-model.md)
+**Branch**: `002-phase1-type-system` | **Date**: 2026-11-06 | **Data model**: [../data-model.md](../data-model.md)
 
 This library exposes its contract as exported C++ module interfaces in namespace `data`.
-Consumers `import` the modules below. All exported entities carry Doxygen documentation.
-Signatures shown here are the behavioral contract; implementation-only details are omitted.
+Consumers `import` the modules below. All exported entities carry Doxygen documentation;
+Doxygen comments contain no spec requirement references (such as "FR-006") — those appear
+only in implementation comments. The library-internal `data.detail` module is not part of
+this contract; consumers never import it. Signatures shown here are the behavioral contract;
+implementation-only details are omitted.
 
 ## Module `data.type_id`
 
@@ -15,13 +18,14 @@ export enum class TypeId {
     Numeric, Collection, Sequenceable // data type categories
 };
 
-/// Return the stable short name for an initial type identifier.
-export auto short_name(TypeId id) -> std::string_view;
+/// Return the stable type ID name for a supported type identifier.
+export auto type_id_name(TypeId id) -> std::string_view;
 ```
 
 - Enumerator order is primitive → composite → category (FR-002; SC-001).
-- `short_name` returns `"Integer"`, `"Float"`, `"String"`, `"List"`, `"Sequence"`,
-  `"Numeric"`, `"Collection"`, `"Sequenceable"` respectively (FR-003).
+- `type_id_name` returns `"Integer"`, `"Float"`, `"String"`, `"List"`, `"Sequence"`,
+  `"Numeric"`, `"Collection"`, `"Sequenceable"` respectively — the stable short names
+  required by FR-003.
 
 ## Module `data.type_level`
 
@@ -72,8 +76,10 @@ export struct CompatibilityResult {
 ```cpp
 export class Type {
 public:
+    Type(const Type&) = delete;            // types are never copied;
+    Type& operator=(const Type&) = delete; // they circulate as shared pointers
+
     auto id() const -> TypeId;
-    auto short_name() const -> std::string_view;
     auto level() const -> TypeLevel;
 
     /// Complete representation; unspecified optional properties appear as "None".
@@ -89,20 +95,25 @@ public:
 
 Behavioral guarantees:
 
-- A `Type` contains exactly one data type or one category, never both (FR-001).
+- A `Type` contains exactly one data type or one category, never both (FR-001), owned
+  through `std::unique_ptr`; the content is never shared or copied.
+- `Type` exposes no name accessor; obtain the name with `type_id_name(type->id())`.
+- `Type` is non-copyable; instances are created only by factory functions and returned as
+  `std::shared_ptr<const Type>`.
 - Identity, properties, and level never change after construction (US4 scenario 3).
 - Each concrete type computes and stores its `TypeLevel` during construction. `level()` then
   returns that immutable value: `Compare` for any category or incompletely specified data
   type, and `Access` only for fully specified data types (FR-021..023, FR-028).
-- A data type computes its description when first requested, caches it, and returns the cached
-  description for later requests. Concurrent first requests initialize the cache safely.
+- A data type or category computes its description when first requested, caches it, and
+  returns the cached description for later requests. Concurrent first requests initialize
+  the cache safely.
 - `is_compatible_with(r)` ⇔ `check_compatibility(r).compatible`.
 
 ## Factory contracts (concrete type modules)
 
-Concrete types are created through factory functions that return `Type`. All factories
-validate their arguments and throw `std::invalid_argument` with the exact mandated diagnostic
-on invalid definitions.
+Concrete types are created through factory functions that return
+`std::shared_ptr<const Type>`, never a `Type` object. All factories validate their arguments
+and throw `std::invalid_argument` with the exact mandated diagnostic on invalid definitions.
 
 ### Module `data.integer_type`
 
@@ -111,7 +122,8 @@ export enum class IntegerEncoding { Signed, Unsigned };
 export enum class IntegerStorage  { B8, B16, B32, B64 };
 
 export auto make_integer(std::optional<IntegerEncoding> encoding = {},
-                         std::optional<IntegerStorage> storage = {}) -> Type;
+                         std::optional<IntegerStorage> storage = {})
+    -> std::shared_ptr<const Type>;
 ```
 
 - Compatibility: required-specified properties must exist in the provided type; encodings must
@@ -123,7 +135,8 @@ export auto make_integer(std::optional<IntegerEncoding> encoding = {},
 ```cpp
 export enum class FloatStorage { B32, B64 };
 
-export auto make_float(std::optional<FloatStorage> storage = {}) -> Type;
+export auto make_float(std::optional<FloatStorage> storage = {})
+    -> std::shared_ptr<const Type>;
 ```
 
 - Compatibility: unconstrained requirement accepts any float; otherwise provided width ≤
@@ -135,7 +148,8 @@ export auto make_float(std::optional<FloatStorage> storage = {}) -> Type;
 export enum class StringEncoding { Byte, Utf8 };
 
 export auto make_string(std::optional<StringEncoding> encoding = {},
-                        std::optional<Storage> storage = {}) -> Type;
+                        std::optional<Storage> storage = {})
+    -> std::shared_ptr<const Type>;
 ```
 
 - **Throws** `std::invalid_argument("Fixed-sized storage is unavailable for UTF-8 strings")`
@@ -147,7 +161,8 @@ export auto make_string(std::optional<StringEncoding> encoding = {},
 
 ```cpp
 export auto make_list(std::shared_ptr<const Type> element_type = nullptr,
-                      std::optional<Storage> storage = {}) -> Type;
+                      std::optional<Storage> storage = {})
+    -> std::shared_ptr<const Type>;
 ```
 
 - **Throws** `std::invalid_argument("List storage is specified, but not element type")` when
@@ -159,7 +174,8 @@ export auto make_list(std::shared_ptr<const Type> element_type = nullptr,
 ### Module `data.sequence_type`
 
 ```cpp
-export auto make_sequence(std::shared_ptr<const Type> element_type = nullptr) -> Type;
+export auto make_sequence(std::shared_ptr<const Type> element_type = nullptr)
+    -> std::shared_ptr<const Type>;
 ```
 
 - Compatibility: unconstrained requirement accepts any Sequence; otherwise provided element
@@ -170,15 +186,17 @@ export auto make_sequence(std::shared_ptr<const Type> element_type = nullptr) ->
 
 ```cpp
 // module data.numeric_category
-export auto make_numeric() -> Type;                       // contains Integer, Float (FR-024)
+export auto make_numeric() -> std::shared_ptr<const Type>;        // contains Integer, Float (FR-024)
 
 // module data.collection_category
 export auto make_collection(
-    std::shared_ptr<const Type> element_type = nullptr) -> Type;   // contains List (FR-025)
+    std::shared_ptr<const Type> element_type = nullptr)
+    -> std::shared_ptr<const Type>;                               // contains List (FR-025)
 
 // module data.sequenceable_category
 export auto make_sequenceable(
-    std::shared_ptr<const Type> element_type = nullptr) -> Type;   // contains List, Sequence (FR-026)
+    std::shared_ptr<const Type> element_type = nullptr)
+    -> std::shared_ptr<const Type>;                               // contains List, Sequence (FR-026)
 ```
 
 - Every category is nonempty and reports `Compare` (FR-027, FR-028).
@@ -193,9 +211,10 @@ export auto make_sequenceable(
 
 ## Predefined type constants (exported from concrete type modules)
 
-Predefined/prebuilt constants are exported as accessor functions returning `const Type&` from
-their respective concrete type modules — no separate `initial_types` module exists. Exact
-names fixed at implementation; forms fixed here (FR-013, FR-018, FR-020, FR-024..026):
+Predefined/prebuilt constants are exported as accessor functions returning
+`std::shared_ptr<const Type>` from their respective concrete type modules — no separate
+supported-types aggregation module exists. Every call returns the same shared instance.
+Exact names fixed at implementation; forms fixed here (FR-013, FR-018, FR-020, FR-024..026):
 
 | Module | Constant group | Form |
 |--------|----------------|------|
@@ -216,18 +235,20 @@ names fixed at implementation; forms fixed here (FR-013, FR-018, FR-020, FR-024.
 ## Description contract (`Type::describe()`)
 
 - Includes every property of the contained data type or category (FR-005).
-- The exact format is `ShortName(property: value, …)`, with properties in the kind-defined
-  order: Integer — encoding, storage; Float — storage; String — encoding, storage; List —
-  element type, storage; Sequence — element type; Collection and Sequenceable — element type;
-  Numeric has no properties and renders as its short name alone (FR-005).
+- The exact format is `TypeIdName(property: value, …)` — FR-005's `ShortName` is the type ID
+  name — with properties in the kind-defined order: Integer — encoding, storage; Float —
+  storage; String — encoding, storage; List — element type, storage; Sequence — element type;
+  Collection and Sequenceable — element type; Numeric has no properties and renders as its
+  type ID name alone (FR-005).
 - A storage value renders as the mode name, followed by its numeric value in parentheses when
   one is defined (for example `Fixed Size(10)`); an element type renders as the nested type's
   full description. Example:
   `List(element type: Integer(encoding: Signed, storage: 32 bits), storage: Fixed Size(10))`.
 - Unspecified optional properties render as the literal `None`.
-- Uses stable short names for type identification (FR-003; US4).
-- A data type formats its description on first request and reuses the cached result afterward.
-  Initialization is safe when multiple threads request the description at the same time.
+- Uses stable type ID names for type identification (FR-003; US4).
+- A data type or category formats its description on first request and reuses the cached
+  result afterward. Initialization is safe when multiple threads request the description at
+  the same time.
 
 ## Error contract
 

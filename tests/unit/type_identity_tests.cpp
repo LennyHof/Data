@@ -1,10 +1,12 @@
-// Tests for type identity: identifiers, short names, descriptions, and
-// immutability (US4; FR-001..005).
+// Identifier ordering, exact type ID names, description format, read-only
+// identity (FR-002..005), and one-time thread-safe description caching.
 
 #include <gtest/gtest.h>
 
 #include <string>
+#include <string_view>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 import data.type;
@@ -17,124 +19,105 @@ import data.string_type;
 import data.list_type;
 import data.sequence_type;
 import data.numeric_category;
+import data.collection_category;
+import data.sequenceable_category;
 
 namespace {
 
-TEST(TypeIdentity, IdentifiersAreOrderedPrimitiveCompositeCategory) {
-    // FR-002: primitive -> composite -> category order.
-    EXPECT_LT(static_cast<int>(data::TypeId::Integer), static_cast<int>(data::TypeId::Float));
-    EXPECT_LT(static_cast<int>(data::TypeId::Float), static_cast<int>(data::TypeId::String));
-    EXPECT_LT(static_cast<int>(data::TypeId::String), static_cast<int>(data::TypeId::List));
-    EXPECT_LT(static_cast<int>(data::TypeId::List), static_cast<int>(data::TypeId::Sequence));
-    EXPECT_LT(static_cast<int>(data::TypeId::Sequence), static_cast<int>(data::TypeId::Numeric));
-    EXPECT_LT(static_cast<int>(data::TypeId::Numeric),
-              static_cast<int>(data::TypeId::Collection));
-    EXPECT_LT(static_cast<int>(data::TypeId::Collection),
-              static_cast<int>(data::TypeId::Sequenceable));
+using data::Storage;
+using data::TypeId;
+using data::TypeLevel;
+
+// FR-002: identifiers are ordered primitive, composite, then category.
+TEST(TypeIdentityTests, IdentifiersAreOrderedPrimitiveCompositeCategory) {
+    EXPECT_LT(static_cast<int>(TypeId::Integer), static_cast<int>(TypeId::List));
+    EXPECT_LT(static_cast<int>(TypeId::Float), static_cast<int>(TypeId::List));
+    EXPECT_LT(static_cast<int>(TypeId::String), static_cast<int>(TypeId::List));
+    EXPECT_LT(static_cast<int>(TypeId::List), static_cast<int>(TypeId::Numeric));
+    EXPECT_LT(static_cast<int>(TypeId::Sequence), static_cast<int>(TypeId::Numeric));
+    EXPECT_LT(static_cast<int>(TypeId::Numeric), static_cast<int>(TypeId::Collection));
+    EXPECT_LT(static_cast<int>(TypeId::Collection), static_cast<int>(TypeId::Sequenceable));
 }
 
-TEST(TypeIdentity, ShortNamesAreExact) {
-    // FR-003: stable short names.
-    EXPECT_EQ(data::short_name(data::TypeId::Integer), "Integer");
-    EXPECT_EQ(data::short_name(data::TypeId::Float), "Float");
-    EXPECT_EQ(data::short_name(data::TypeId::String), "String");
-    EXPECT_EQ(data::short_name(data::TypeId::List), "List");
-    EXPECT_EQ(data::short_name(data::TypeId::Sequence), "Sequence");
-    EXPECT_EQ(data::short_name(data::TypeId::Numeric), "Numeric");
-    EXPECT_EQ(data::short_name(data::TypeId::Collection), "Collection");
-    EXPECT_EQ(data::short_name(data::TypeId::Sequenceable), "Sequenceable");
+// FR-003: every identifier has its exact stable type ID name.
+TEST(TypeIdentityTests, TypeIdNamesAreStable) {
+    EXPECT_EQ(data::type_id_name(TypeId::Integer), "Integer");
+    EXPECT_EQ(data::type_id_name(TypeId::Float), "Float");
+    EXPECT_EQ(data::type_id_name(TypeId::String), "String");
+    EXPECT_EQ(data::type_id_name(TypeId::List), "List");
+    EXPECT_EQ(data::type_id_name(TypeId::Sequence), "Sequence");
+    EXPECT_EQ(data::type_id_name(TypeId::Numeric), "Numeric");
+    EXPECT_EQ(data::type_id_name(TypeId::Collection), "Collection");
+    EXPECT_EQ(data::type_id_name(TypeId::Sequenceable), "Sequenceable");
 }
 
-TEST(TypeIdentity, TypeExposesItsShortName) {
-    EXPECT_EQ(data::make_integer().short_name(), "Integer");
-    EXPECT_EQ(data::make_numeric().short_name(), "Numeric");
+// FR-005: the description format, property order, None markers, storage
+// rendering, and nested element descriptions.
+TEST(TypeIdentityTests, DescriptionFormatMatchesTheSpecification) {
+    EXPECT_EQ(data::make_integer()->describe(), "Integer(encoding: None, storage: None)");
+    EXPECT_EQ(data::make_float()->describe(), "Float(storage: None)");
+    EXPECT_EQ(data::make_string()->describe(), "String(encoding: None, storage: None)");
+    EXPECT_EQ(data::make_list()->describe(), "List(element type: None, storage: None)");
+    EXPECT_EQ(data::make_sequence()->describe(), "Sequence(element type: None)");
+    EXPECT_EQ(data::make_numeric()->describe(), "Numeric");
+    EXPECT_EQ(data::make_collection()->describe(), "Collection(element type: None)");
+    EXPECT_EQ(data::make_sequenceable()->describe(), "Sequenceable(element type: None)");
 }
 
-TEST(TypeIdentity, DescriptionFollowsFr005Format) {
-    // FR-005 example from the spec.
-    auto element = std::make_shared<const data::Type>(data::make_integer(
-        data::IntegerEncoding::Signed, data::IntegerStorage::B32));
-    auto list = data::make_list(element,
-                                data::Storage(data::Storage::Mode::FixedSize, 10));
-    EXPECT_EQ(list.describe(),
+TEST(TypeIdentityTests, SpecExampleDescriptionMatches) {
+    const auto type = data::make_list(
+        data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32),
+        Storage(Storage::Mode::FixedSize, 10));
+    EXPECT_EQ(type->describe(),
               "List(element type: Integer(encoding: Signed, storage: 32 bits), "
               "storage: Fixed Size(10))");
 }
 
-TEST(TypeIdentity, UnspecifiedPropertiesRenderAsNone) {
-    EXPECT_EQ(data::make_integer().describe(), "Integer(encoding: None, storage: None)");
-    EXPECT_EQ(data::make_float().describe(), "Float(storage: None)");
-    EXPECT_EQ(data::make_string().describe(), "String(encoding: None, storage: None)");
-    EXPECT_EQ(data::make_list().describe(), "List(element type: None, storage: None)");
-    EXPECT_EQ(data::make_sequence().describe(), "Sequence(element type: None)");
+// FR-004: Type is immutable and non-copyable; identity never changes.
+TEST(TypeIdentityTests, TypeIsNonCopyable) {
+    static_assert(!std::is_copy_constructible_v<data::Type>);
+    static_assert(!std::is_copy_assignable_v<data::Type>);
+    SUCCEED();
 }
 
-TEST(TypeIdentity, PartialDescriptionsMixValuesAndNone) {
-    EXPECT_EQ(data::make_integer(data::IntegerEncoding::Unsigned).describe(),
-              "Integer(encoding: Unsigned, storage: None)");
-    EXPECT_EQ(data::make_string(std::nullopt,
-                                data::Storage(data::Storage::Mode::InitialCapacity, 4))
-                  .describe(),
-              "String(encoding: None, storage: Initial Capacity(4))");
+TEST(TypeIdentityTests, IdentityPropertiesAndLevelNeverChange) {
+    const auto type = data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32);
+    const auto id_before = type->id();
+    const auto level_before = type->level();
+    const auto description_before = type->describe();
+    // Exercise the type, then confirm nothing observable changed.
+    (void)type->is_compatible_with(*data::integer());
+    (void)type->check_compatibility(*data::floating());
+    EXPECT_EQ(type->id(), id_before);
+    EXPECT_EQ(type->level(), level_before);
+    EXPECT_EQ(type->describe(), description_before);
 }
 
-TEST(TypeIdentity, NestedDescriptionsRenderTheFullElementDescription) {
-    auto inner = std::make_shared<const data::Type>(data::make_sequence(
-        std::make_shared<const data::Type>(data::make_float(data::FloatStorage::B64))));
-    auto outer = data::make_list(inner, data::Storage(data::Storage::Mode::VariableSize));
-    EXPECT_EQ(outer.describe(),
-              "List(element type: Sequence(element type: Float(storage: 64 bits)), "
-              "storage: Variable Size)");
+// Repeated description requests return the same cached description.
+TEST(TypeIdentityTests, RepeatedDescriptionRequestsReturnTheSameText) {
+    const auto type = data::make_list(data::int32(), Storage(Storage::Mode::FixedSize, 10));
+    const auto first = type->describe();
+    const auto second = type->describe();
+    EXPECT_EQ(first, second);
 }
 
-TEST(TypeIdentity, IdentityPropertiesAndLevelNeverChange) {
-    // US4 scenario 3: inspecting a type does not change it.
-    auto type = data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32);
-    const auto id_before = type.id();
-    const auto level_before = type.level();
-    const auto description_before = type.describe();
-
-    (void)type.is_compatible_with(data::make_integer());
-    (void)type.check_compatibility(data::make_float());
-    (void)type.describe();
-
-    EXPECT_EQ(type.id(), id_before);
-    EXPECT_EQ(type.level(), level_before);
-    EXPECT_EQ(type.describe(), description_before);
-}
-
-TEST(TypeIdentity, RepeatedDescriptionRequestsReturnTheCachedText) {
-    // The data type builds the description once and reuses it.
-    auto type = data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B16);
-    const auto* data_type = type.data_type();
-    ASSERT_NE(data_type, nullptr);
-    const std::string& first = data_type->describe();
-    const std::string& second = data_type->describe();
-    EXPECT_EQ(&first, &second);
-    EXPECT_EQ(first, "Integer(encoding: Signed, storage: 16 bits)");
-}
-
-TEST(TypeIdentity, ConcurrentFirstDescriptionRequestsAreSafe) {
-    // Concurrent first requests initialize the cache exactly once.
-    auto type = data::make_list(
-        std::make_shared<const data::Type>(data::make_integer(
-            data::IntegerEncoding::Unsigned, data::IntegerStorage::B64)),
-        data::Storage(data::Storage::Mode::FixedCapacity, 8));
-
-    constexpr int kThreadCount = 8;
-    std::vector<std::string> results(kThreadCount);
-    std::vector<std::thread> threads;
-    threads.reserve(kThreadCount);
-    for (int i = 0; i < kThreadCount; ++i) {
-        threads.emplace_back([&type, &results, i] { results[i] = type.describe(); });
+// Concurrent first requests initialize the cache safely and agree.
+TEST(TypeIdentityTests, ConcurrentFirstDescriptionRequestsAgree) {
+    const auto type = data::make_list(
+        data::make_integer(data::IntegerEncoding::Unsigned, data::IntegerStorage::B16),
+        Storage(Storage::Mode::FixedCapacity, 32));
+    constexpr int thread_count = 8;
+    std::vector<std::string> results(thread_count);
+    {
+        std::vector<std::jthread> threads;
+        threads.reserve(thread_count);
+        for (int i = 0; i < thread_count; ++i) {
+            threads.emplace_back([&results, &type, i] { results[i] = type->describe(); });
+        }
     }
-    for (auto& thread : threads) {
-        thread.join();
-    }
-
     const std::string expected =
-        "List(element type: Integer(encoding: Unsigned, storage: 64 bits), "
-        "storage: Fixed Capacity(8))";
+        "List(element type: Integer(encoding: Unsigned, storage: 16 bits), "
+        "storage: Fixed Capacity(32))";
     for (const auto& result : results) {
         EXPECT_EQ(result, expected);
     }

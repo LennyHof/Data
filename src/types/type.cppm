@@ -2,10 +2,8 @@ module;
 
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <variant>
 
 export module data.type;
@@ -15,110 +13,69 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.data_type_category;
+import data.detail;
 
 namespace data {
 
 /**
- * @brief Immutable root type value (FR-001, FR-004).
+ * @brief Immutable root type value.
  *
  * A Type contains exactly one data type or one data type category, never
- * both. Identity, properties, and level never change after construction.
+ * both, and owns it uniquely. Identity, properties, and level never change
+ * after construction. Type objects are never copied; they circulate as
+ * shared pointers returned by factory functions.
  */
 export class Type {
 public:
+    Type(const Type&) = delete;             // types are never copied;
+    auto operator=(const Type&) -> Type& = delete;  // they circulate as shared pointers
+
     /**
      * @brief Create a type that contains exactly one data type.
+     * @param data_type The data type; must not be null.
      * @throws std::invalid_argument When the data type is null.
      */
-    explicit Type(std::shared_ptr<const DataType> data_type) : content_(std::move(data_type)) {
-        const auto& content = std::get<std::shared_ptr<const DataType>>(content_);
-        if (content == nullptr) {
-            throw std::invalid_argument(
-                "A type must contain a data type or a data type category");
-        }
-        id_ = content->id();
-    }
+    explicit Type(std::unique_ptr<const DataType> data_type);
 
     /**
      * @brief Create a type that contains exactly one data type category.
+     * @param category The category; must not be null.
      * @throws std::invalid_argument When the category is null.
      */
-    explicit Type(std::shared_ptr<const DataTypeCategory> category)
-        : content_(std::move(category)) {
-        const auto& content = std::get<std::shared_ptr<const DataTypeCategory>>(content_);
-        if (content == nullptr) {
-            throw std::invalid_argument(
-                "A type must contain a data type or a data type category");
-        }
-        id_ = content->id();
-    }
+    explicit Type(std::unique_ptr<const DataTypeCategory> category);
 
     /// Return the stable identifier of the contained data type or category.
     [[nodiscard]] auto id() const -> TypeId { return id_; }
 
-    /// Return the stable short name for this type (FR-003).
-    [[nodiscard]] auto short_name() const -> std::string_view { return data::short_name(id_); }
-
-    /// True when this type contains a data type category.
-    [[nodiscard]] auto is_category() const -> bool { return content_.index() == 1; }
-
-    /// Return the contained data type, or null when this type holds a category.
-    [[nodiscard]] auto data_type() const -> const DataType* {
-        const auto* content = std::get_if<std::shared_ptr<const DataType>>(&content_);
-        return content != nullptr ? content->get() : nullptr;
-    }
-
-    /// Return the contained category, or null when this type holds a data type.
-    [[nodiscard]] auto category() const -> const DataTypeCategory* {
-        const auto* content = std::get_if<std::shared_ptr<const DataTypeCategory>>(&content_);
-        return content != nullptr ? content->get() : nullptr;
-    }
-
-    /// Return the level stored during construction (FR-021..023, FR-028).
-    [[nodiscard]] auto level() const -> TypeLevel {
-        return is_category() ? category()->level() : data_type()->level();
-    }
+    /// Return the level computed and stored during construction.
+    [[nodiscard]] auto level() const -> TypeLevel;
 
     /**
-     * @brief Return the complete description (FR-005).
+     * @brief Return the complete description.
      *
      * Unspecified optional properties appear as "None". The contained data
      * type or category builds its description once and caches it.
      */
-    [[nodiscard]] auto describe() const -> std::string {
-        return is_category() ? category()->describe() : data_type()->describe();
-    }
+    [[nodiscard]] auto describe() const -> std::string;
 
     /**
      * @brief Detailed compatibility check of this provided type against a
-     *        required type (FR-006, FR-007).
+     *        required type.
      * @param required The required type.
      * @return A success result with no details, or the first incompatibility
      *         found at its (possibly nested) position.
      */
-    [[nodiscard]] auto check_compatibility(const Type& required) const -> CompatibilityResult {
-        if (const auto* required_category = required.category()) {
-            if (const auto* provided_category = category()) {
-                return required_category->check_provided_category(*provided_category);
-            }
-            return required_category->check_provided_data_type(*data_type());
-        }
-        if (is_category()) {
-            // A provided category never satisfies a concrete required data type (FR-007).
-            return incompatible_result(
-                describe(), required.describe(),
-                "a provided category cannot satisfy a concrete required data type");
-        }
-        return required.data_type()->check_provided(*data_type());
-    }
+    [[nodiscard]] auto check_compatibility(const Type& required) const -> CompatibilityResult;
 
-    /// True when this provided type satisfies the required type (FR-006).
-    [[nodiscard]] auto is_compatible_with(const Type& required) const -> bool {
-        return check_compatibility(required).compatible;
-    }
+    /// True when this provided type satisfies the required type.
+    [[nodiscard]] auto is_compatible_with(const Type& required) const -> bool;
 
 private:
-    std::variant<std::shared_ptr<const DataType>, std::shared_ptr<const DataTypeCategory>>
+    [[nodiscard]] auto is_category() const -> bool { return content_.index() == 1; }
+    [[nodiscard]] auto data_type() const -> const DataType*;
+    [[nodiscard]] auto category() const -> const DataTypeCategory*;
+
+    std::variant<std::unique_ptr<const DataType>, std::unique_ptr<const DataTypeCategory>>
         content_;
     TypeId id_{};
 };
@@ -141,39 +98,49 @@ concept element_bearing = requires(const T& value) {
 };
 
 /**
- * @brief Check a required element constraint against a provided element-bearing
- *        type (FR-016, FR-019, FR-025, FR-026).
+ * @brief Render the element type of an element-bearing type for a description.
+ * @param value The type that may carry an element type.
+ * @return The element type's full description, or "None" when unspecified.
+ */
+export template <element_bearing T>
+[[nodiscard]] auto element_description(const T& value) -> std::string {
+    const auto element = value.element_type();
+    return element != nullptr ? element->describe() : std::string{"None"};
+}
+
+/**
+ * @brief Check a required element constraint against a provided element-bearing type.
  *
  * A provided type without an element type is incompatible. Element types are
  * compared recursively with the full provided-versus-required rules. On an
  * element failure, the result states the nested element position.
  *
  * @param provided The provided type that may carry an element type.
- * @param provided_description The FR-005 description of the provided type.
- * @param provided_short_name Short name of the provided type.
+ * @param provided_description The description of the provided type.
+ * @param provided_name Type ID name of the provided type.
  * @param required_element The required element type.
- * @param required_description The FR-005 description of the required type.
- * @param required_short_name Short name of the required type.
+ * @param required_description The description of the required type.
+ * @param required_name Type ID name of the required type.
  */
 export template <element_bearing Provided>
 [[nodiscard]] auto check_element_constraint(const Provided& provided,
                                             const std::string& provided_description,
-                                            std::string_view provided_short_name,
+                                            std::string_view provided_name,
                                             const Type& required_element,
                                             const std::string& required_description,
-                                            std::string_view required_short_name)
+                                            std::string_view required_name)
     -> CompatibilityResult {
     const auto element = provided.element_type();
     if (element == nullptr) {
-        return incompatible_result(provided_description, required_description,
-                                   "the required element type is not specified in the provided type");
+        return detail::incompatible_result(
+            provided_description, required_description,
+            "the required element type is not specified in the provided type");
     }
     auto element_result = element->check_compatibility(required_element);
     if (element_result.compatible) {
         return element_result;
     }
-    return element_position_result(provided_short_name, required_short_name,
-                                   element_result.details);
+    return detail::element_position_result(provided_name, required_name, element_result.details);
 }
 
 }  // namespace data

@@ -27,7 +27,8 @@ cmake --build --preset windows-debug
 ```
 
 Expected outcome: configure and build succeed with no warnings-as-errors; module interface
-units (`.cppm`) under `src/types/` compile into the `data_library` static library.
+units and internal partitions (`.cppm`) plus module implementation units (`.cpp`) under
+`src/types/` compile into the `data_library` static library.
 
 ## Run the automated validation
 
@@ -40,10 +41,10 @@ Expected outcome: all tests pass. The suite covers each functional requirement g
 
 | Validation scenario | Spec reference | Expected result |
 |---------------------|----------------|-----------------|
-| All eight initial identifiers expose stable short names in primitive → composite → category order | FR-002, FR-003, SC-001 | names match the table in [contracts/type-system-api.md](./contracts/type-system-api.md) |
+| All eight supported identifiers expose stable type ID names (via `type_id_name`) in primitive → composite → category order | FR-002, FR-003, SC-001 | names match the table in [contracts/type-system-api.md](./contracts/type-system-api.md) |
 | Integer with signed encoding + 32-bit storage | FR-009, FR-022 | level is Access; description shows both properties |
 | Integer with no properties | FR-009, FR-021 | level is Compare; description shows `None` for encoding and storage |
-| Repeated description requests for the same data type | FR-005 | the first request initializes the description; later requests return the same cached description |
+| Repeated description requests for the same data type or category | FR-005 | the first request initializes the description; later requests return the same cached description |
 | Provided int32 vs required int64 (same encoding) | FR-009 | compatible (provided storage ≤ required) |
 | Provided int64 vs required int32 | FR-009 | incompatible; detailed check names both types and the storage property |
 | UTF-8 string with FixedSize storage | FR-012 | rejected with `Fixed-sized storage is unavailable for UTF-8 strings` |
@@ -67,13 +68,14 @@ Expected outcome: all tests pass. The suite covers each functional requirement g
 A minimal consumer translation unit demonstrates the public contract:
 
 ```cpp
-import data.integer_type; // factories and predefined Integer constants
+import data.integer_type; // factories and predefined Integer accessors
 
+// Factories return std::shared_ptr<const data::Type>.
 // Provided int32 must satisfy a required int64.
 auto provided = data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32);
 auto required = data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B64);
-assert(provided.is_compatible_with(required));
-assert(!required.is_compatible_with(provided));
+assert(provided->is_compatible_with(*required));
+assert(!required->is_compatible_with(*provided));
 ```
 
 Expected outcome: compiles via `import` of the library modules and both assertions hold.

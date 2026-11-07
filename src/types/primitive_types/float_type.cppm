@@ -16,18 +16,18 @@ import data.type;
 
 namespace data {
 
-/// Float storage widths in bits (FR-010).
+/// Float storage widths in bits.
 export enum class FloatStorage { B32, B64 };
 
 /**
  * @brief Return the display name for a float storage width.
+ * @param storage The storage width.
+ * @return The name, for example "32 bits".
  */
-export [[nodiscard]] constexpr auto storage_name(FloatStorage storage) -> std::string_view {
-    return storage == FloatStorage::B32 ? "32 bits" : "64 bits";
-}
+export [[nodiscard]] auto storage_name(FloatStorage storage) -> std::string_view;
 
 /**
- * @brief Float data type with optional storage (FR-010).
+ * @brief Float data type with optional storage.
  */
 export class FloatType final : public PrimitiveType {
 public:
@@ -35,45 +35,18 @@ public:
      * @brief Create a float data type.
      * @param storage Optional storage width.
      */
-    explicit FloatType(std::optional<FloatStorage> storage = {})
-        : PrimitiveType(TypeId::Float, compute_level(storage)), storage_(storage) {}
+    explicit FloatType(std::optional<FloatStorage> storage = {});
 
     /// Return the optional storage width.
     [[nodiscard]] auto storage() const -> std::optional<FloatStorage> { return storage_; }
 
     [[nodiscard]] auto check_provided(const DataType& provided) const
-        -> CompatibilityResult override {
-        const auto* provided_float = dynamic_cast<const FloatType*>(&provided);
-        if (provided_float == nullptr) {
-            return kind_mismatch_result(provided, *this);
-        }
-        if (storage_.has_value()) {
-            if (!provided_float->storage_.has_value()) {
-                return incompatible_result(
-                    provided.describe(), describe(),
-                    "the required storage is not specified in the provided type");
-            }
-            if (*provided_float->storage_ > *storage_) {
-                return incompatible_result(
-                    provided.describe(), describe(),
-                    "the provided storage is larger than the required storage");
-            }
-        }
-        return compatible_result();
-    }
+        -> CompatibilityResult override;
 
 private:
-    [[nodiscard]] auto build_description() const -> std::string override {
-        std::string text = "Float(storage: ";
-        text += storage_.has_value() ? storage_name(*storage_) : std::string_view{"None"};
-        text += ")";
-        return text;
-    }
+    [[nodiscard]] auto build_description() const -> std::string override;
 
-    // Access requires storage (FR-022).
-    [[nodiscard]] static auto compute_level(std::optional<FloatStorage> storage) -> TypeLevel {
-        return storage.has_value() ? TypeLevel::Access : TypeLevel::Compare;
-    }
+    [[nodiscard]] static auto compute_level(std::optional<FloatStorage> storage) -> TypeLevel;
 
     std::optional<FloatStorage> storage_;
 };
@@ -81,27 +54,18 @@ private:
 /**
  * @brief Create a Float type.
  * @param storage Optional storage width.
+ * @return A shared pointer to the new immutable type.
  */
-export [[nodiscard]] auto make_float(std::optional<FloatStorage> storage = {}) -> Type {
-    return Type(std::make_shared<const FloatType>(storage));
-}
+export [[nodiscard]] auto make_float(std::optional<FloatStorage> storage = {})
+    -> std::shared_ptr<const Type>;
 
-/// Predefined unspecified Float (FR-013).
-export [[nodiscard]] auto floating() -> const Type& {
-    static const Type predefined = make_float();
-    return predefined;
-}
+/// Predefined unspecified Float.
+export [[nodiscard]] auto floating() -> std::shared_ptr<const Type>;
 
-/// Predefined 32-bit Float (FR-013).
-export [[nodiscard]] auto float32() -> const Type& {
-    static const Type predefined = make_float(FloatStorage::B32);
-    return predefined;
-}
+/// Predefined 32-bit Float.
+export [[nodiscard]] auto float32() -> std::shared_ptr<const Type>;
 
-/// Predefined 64-bit Float (FR-013).
-export [[nodiscard]] auto float64() -> const Type& {
-    static const Type predefined = make_float(FloatStorage::B64);
-    return predefined;
-}
+/// Predefined 64-bit Float.
+export [[nodiscard]] auto float64() -> std::shared_ptr<const Type>;
 
 }  // namespace data
