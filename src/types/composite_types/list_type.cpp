@@ -18,7 +18,7 @@ import data.detail;
 namespace data {
 
 ListType::ListType(std::shared_ptr<const Type> element_type, std::optional<Storage> storage)
-    : CompositeType(TypeId::List, compute_level(element_type, storage)),
+    : CompositeType(kTypeId, compute_level(element_type, storage), /*values_comparable=*/true),
       element_(std::move(element_type)),
       storage_(storage) {
     // Reject storage without an element type with the exact diagnostic (FR-017).

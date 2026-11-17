@@ -20,6 +20,9 @@ namespace data {
  */
 export class SequenceType final : public CompositeType {
 public:
+    /// Stable identifier of this concrete type; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Sequence;
+
     /**
      * @brief Create a sequence data type.
      * @param element_type Optional element type.

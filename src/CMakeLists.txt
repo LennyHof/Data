@@ -20,6 +20,8 @@ target_sources(data_library
             types/detail/lazy_description.cppm
             types/detail/diagnostics.cppm
             types/storage.cppm
+            types/ordering.cppm
+            types/time_mode.cppm
             types/data_type.cppm
             types/primitive_type.cppm
             types/composite_type.cppm
@@ -28,22 +30,40 @@ target_sources(data_library
             types/primitive_types/integer_type.cppm
             types/primitive_types/float_type.cppm
             types/primitive_types/string_type.cppm
+            types/primitive_types/boolean_type.cppm
+            types/primitive_types/decimal_type.cppm
+            types/primitive_types/date_type.cppm
+            types/primitive_types/time_type.cppm
+            types/primitive_types/date_time_type.cppm
+            types/primitive_types/duration_type.cppm
             types/composite_types/list_type.cppm
             types/composite_types/sequence_type.cppm
+            types/composite_types/set_type.cppm
+            types/composite_types/map_type.cppm
             types/categories/numeric_category.cppm
             types/categories/collection_category.cppm
             types/categories/sequenceable_category.cppm
     PRIVATE
         types/type_id.cpp
         types/storage.cpp
+        types/ordering.cpp
+        types/time_mode.cpp
         types/data_type.cpp
         types/data_type_category.cpp
         types/type.cpp
         types/primitive_types/integer_type.cpp
         types/primitive_types/float_type.cpp
         types/primitive_types/string_type.cpp
+        types/primitive_types/boolean_type.cpp
+        types/primitive_types/decimal_type.cpp
+        types/primitive_types/date_type.cpp
+        types/primitive_types/time_type.cpp
+        types/primitive_types/date_time_type.cpp
+        types/primitive_types/duration_type.cpp
         types/composite_types/list_type.cpp
         types/composite_types/sequence_type.cpp
+        types/composite_types/set_type.cpp
+        types/composite_types/map_type.cpp
         types/categories/numeric_category.cpp
         types/categories/collection_category.cpp
         types/categories/sequenceable_category.cpp

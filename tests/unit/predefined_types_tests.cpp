@@ -1,16 +1,24 @@
-// Complete inventory of the 20 predefined type forms from the spec's
-// Predefined Types table (FR-013, FR-018, FR-020, FR-024..026).
+// Complete inventory of the predefined type forms: the 20 Phase 1 forms and
+// the 18 Phase 2 forms (FR-013, FR-018, FR-020, FR-022, FR-024..026).
 
 #include <gtest/gtest.h>
 
 import data.type;
 import data.type_id;
 import data.type_level;
+import data.boolean_type;
 import data.integer_type;
 import data.float_type;
+import data.decimal_type;
 import data.string_type;
+import data.date_type;
+import data.time_type;
+import data.date_time_type;
+import data.duration_type;
 import data.list_type;
 import data.sequence_type;
+import data.set_type;
+import data.map_type;
 import data.numeric_category;
 import data.collection_category;
 import data.sequenceable_category;
@@ -116,6 +124,91 @@ TEST(PredefinedTypesTests, UnspecifiedPredefinedTypesImposeNoConstraint) {
     EXPECT_TRUE(data::int32()->is_compatible_with(*data::integer()));
     EXPECT_TRUE(data::float64()->is_compatible_with(*data::floating()));
     EXPECT_TRUE(data::utf8_string()->is_compatible_with(*data::string()));
+}
+
+// Phase 2 forms 21-23: unconstrained Boolean, Decimal, and Date.
+TEST(PredefinedTypesTests, UnconstrainedBooleanDecimalAndDate) {
+    EXPECT_EQ(data::boolean()->id(), TypeId::Boolean);
+    EXPECT_EQ(data::boolean()->describe(), "Boolean");
+    EXPECT_EQ(data::boolean()->level(), TypeLevel::Access);
+    EXPECT_EQ(data::decimal()->id(), TypeId::Decimal);
+    EXPECT_EQ(data::decimal()->describe(), "Decimal(precision: None, scale: None)");
+    EXPECT_EQ(data::decimal()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::date()->id(), TypeId::Date);
+    EXPECT_EQ(data::date()->describe(), "Date");
+    EXPECT_EQ(data::date()->level(), TypeLevel::Access);
+}
+
+// Phase 2 forms 24-26: unconstrained, Local, and Zoned Time.
+TEST(PredefinedTypesTests, TimeForms) {
+    EXPECT_EQ(data::time_type()->id(), TypeId::Time);
+    EXPECT_EQ(data::time_type()->describe(), "Time(mode: None)");
+    EXPECT_EQ(data::time_type()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::local_time()->describe(), "Time(mode: Local)");
+    EXPECT_EQ(data::local_time()->level(), TypeLevel::Access);
+    EXPECT_EQ(data::zoned_time()->describe(), "Time(mode: Zoned)");
+    EXPECT_EQ(data::zoned_time()->level(), TypeLevel::Access);
+}
+
+// Phase 2 forms 27-29: unconstrained, Local, and Zoned DateTime.
+TEST(PredefinedTypesTests, DateTimeForms) {
+    EXPECT_EQ(data::date_time()->id(), TypeId::DateTime);
+    EXPECT_EQ(data::date_time()->describe(), "DateTime(mode: None)");
+    EXPECT_EQ(data::date_time()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::local_date_time()->describe(), "DateTime(mode: Local)");
+    EXPECT_EQ(data::local_date_time()->level(), TypeLevel::Access);
+    EXPECT_EQ(data::zoned_date_time()->describe(), "DateTime(mode: Zoned)");
+    EXPECT_EQ(data::zoned_date_time()->level(), TypeLevel::Access);
+}
+
+// Phase 2 forms 30-32: unconstrained, year-to-month, and day-to-second
+// Duration.
+TEST(PredefinedTypesTests, DurationForms) {
+    EXPECT_EQ(data::duration()->id(), TypeId::Duration);
+    EXPECT_EQ(data::duration()->describe(), "Duration(unit group: None, resolution: None)");
+    EXPECT_EQ(data::duration()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::year_to_month_duration()->describe(),
+              "Duration(unit group: Year To Month, resolution: None)");
+    EXPECT_EQ(data::year_to_month_duration()->level(), TypeLevel::Access);
+    EXPECT_EQ(data::day_to_second_duration()->describe(),
+              "Duration(unit group: Day To Second, resolution: None)");
+    EXPECT_EQ(data::day_to_second_duration()->level(), TypeLevel::Access);
+}
+
+// Phase 2 forms 33-35: unconstrained, ordered, and unordered Set.
+TEST(PredefinedTypesTests, SetForms) {
+    EXPECT_EQ(data::set()->id(), TypeId::Set);
+    EXPECT_EQ(data::set()->describe(), "Set(element type: None, ordering: None)");
+    EXPECT_EQ(data::set()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::ordered_set()->describe(), "Set(element type: None, ordering: Ordered)");
+    EXPECT_EQ(data::ordered_set()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::unordered_set()->describe(), "Set(element type: None, ordering: Unordered)");
+    EXPECT_EQ(data::unordered_set()->level(), TypeLevel::Compare);
+}
+
+// Phase 2 forms 36-38: unconstrained, ordered, and unordered Map.
+TEST(PredefinedTypesTests, MapForms) {
+    EXPECT_EQ(data::map()->id(), TypeId::Map);
+    EXPECT_EQ(data::map()->describe(), "Map(key type: None, value type: None, key ordering: None)");
+    EXPECT_EQ(data::map()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::ordered_map()->describe(),
+              "Map(key type: None, value type: None, key ordering: Ordered)");
+    EXPECT_EQ(data::ordered_map()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::unordered_map()->describe(),
+              "Map(key type: None, value type: None, key ordering: Unordered)");
+    EXPECT_EQ(data::unordered_map()->level(), TypeLevel::Compare);
+}
+
+// Every new predefined accessor returns one shared instance.
+TEST(PredefinedTypesTests, NewPredefinedAccessorsShareInstances) {
+    EXPECT_EQ(data::boolean().get(), data::boolean().get());
+    EXPECT_EQ(data::decimal().get(), data::decimal().get());
+    EXPECT_EQ(data::date().get(), data::date().get());
+    EXPECT_EQ(data::local_time().get(), data::local_time().get());
+    EXPECT_EQ(data::zoned_date_time().get(), data::zoned_date_time().get());
+    EXPECT_EQ(data::day_to_second_duration().get(), data::day_to_second_duration().get());
+    EXPECT_EQ(data::ordered_set().get(), data::ordered_set().get());
+    EXPECT_EQ(data::unordered_map().get(), data::unordered_map().get());
 }
 
 }  // namespace

@@ -16,11 +16,17 @@ import data.type;
 namespace data {
 
 /**
- * @brief Collection category: contains List, with an optional element-type
- *        constraint.
+ * @brief Collection category: contains List, Set, and Map, with an optional
+ *        element-type constraint.
+ *
+ * The constraint checks the element type of a List or Set and the value type
+ * of a Map.
  */
 export class CollectionCategory final : public DataTypeCategory {
 public:
+    /// Stable identifier of this concrete category; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Collection;
+
     /**
      * @brief Create a Collection category.
      * @param element_type Optional required element type constraint.
@@ -41,7 +47,7 @@ public:
 private:
     [[nodiscard]] auto build_description() const -> std::string override;
 
-    static constexpr std::array<TypeId, 1> kMembers{TypeId::List};
+    static constexpr std::array<TypeId, 3> kMembers{TypeId::List, TypeId::Set, TypeId::Map};
 
     std::shared_ptr<const Type> element_;
 };

@@ -18,6 +18,16 @@ add_executable(data_library_tests
     unit/string_type_tests.cpp
     unit/list_type_tests.cpp
     unit/sequence_type_tests.cpp
+    unit/boolean_type_tests.cpp
+    unit/decimal_type_tests.cpp
+    unit/date_type_tests.cpp
+    unit/time_type_tests.cpp
+    unit/date_time_type_tests.cpp
+    unit/duration_type_tests.cpp
+    unit/set_type_tests.cpp
+    unit/map_type_tests.cpp
+    unit/type_as_tests.cpp
+    unit/values_comparable_tests.cpp
     unit/category_tests.cpp
     unit/compatibility_tests.cpp
     unit/predefined_types_tests.cpp

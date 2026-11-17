@@ -10,11 +10,15 @@ import data.type;
 import data.type_id;
 import data.type_level;
 import data.storage;
+import data.ordering;
 import data.integer_type;
 import data.float_type;
+import data.decimal_type;
 import data.string_type;
 import data.list_type;
 import data.sequence_type;
+import data.set_type;
+import data.map_type;
 import data.numeric_category;
 import data.collection_category;
 import data.sequenceable_category;
@@ -62,6 +66,12 @@ TEST(CategoryCompatibilityTests, NumericAcceptsIntegerAndFloat) {
     EXPECT_TRUE(data::floating()->is_compatible_with(*data::numeric()));
 }
 
+// FR-020: Numeric also includes Decimal.
+TEST(CategoryCompatibilityTests, NumericAcceptsDecimal) {
+    EXPECT_TRUE(data::decimal()->is_compatible_with(*data::numeric()));
+    EXPECT_TRUE(data::make_decimal(10U, 2U)->is_compatible_with(*data::numeric()));
+}
+
 TEST(CategoryCompatibilityTests, NumericRejectsString) {
     EXPECT_FALSE(data::string()->is_compatible_with(*data::numeric()));
 }
@@ -74,6 +84,12 @@ TEST(CategoryCompatibilityTests, ProvidedCategoryNeverSatisfiesConcreteRequiredT
 // FR-025: Collection membership and element constraint.
 TEST(CategoryCompatibilityTests, CollectionAcceptsList) {
     EXPECT_TRUE(data::list()->is_compatible_with(*data::collection()));
+}
+
+// FR-020: Collection also includes Set and Map.
+TEST(CategoryCompatibilityTests, CollectionAcceptsSetAndMap) {
+    EXPECT_TRUE(data::set()->is_compatible_with(*data::collection()));
+    EXPECT_TRUE(data::map()->is_compatible_with(*data::collection()));
 }
 
 TEST(CategoryCompatibilityTests, CollectionRejectsSequence) {
@@ -101,6 +117,40 @@ TEST(CategoryCompatibilityTests, ElementConstraintRejectsProvidedTypeWithoutElem
 TEST(CategoryCompatibilityTests, SequenceableAcceptsListAndSequence) {
     EXPECT_TRUE(data::list()->is_compatible_with(*data::sequenceable()));
     EXPECT_TRUE(data::sequence()->is_compatible_with(*data::sequenceable()));
+}
+
+// FR-020: Sequenceable also includes Set and Map.
+TEST(CategoryCompatibilityTests, SequenceableAcceptsSetAndMap) {
+    EXPECT_TRUE(data::set()->is_compatible_with(*data::sequenceable()));
+    EXPECT_TRUE(data::map()->is_compatible_with(*data::sequenceable()));
+}
+
+// FR-021: the element constraint applies to a provided Set's element type.
+TEST(CategoryCompatibilityTests, ElementConstraintAppliesToSetElementType) {
+    const auto required = data::make_collection(data::integer());
+    EXPECT_TRUE(data::make_set(data::int32())->is_compatible_with(*required));
+    EXPECT_FALSE(data::make_set(data::utf8_string())->is_compatible_with(*required));
+    EXPECT_FALSE(data::set()->is_compatible_with(*required));
+}
+
+// FR-021: the element constraint applies to a provided Map's value type, not
+// its key type.
+TEST(CategoryCompatibilityTests, ElementConstraintAppliesToMapValueType) {
+    const auto required = data::make_collection(data::integer());
+    EXPECT_TRUE(data::make_map(data::utf8_string(), data::int32())->is_compatible_with(*required));
+    EXPECT_FALSE(data::make_map(data::int32(), data::utf8_string())->is_compatible_with(*required));
+    EXPECT_FALSE(data::make_map(data::int32())->is_compatible_with(*required));
+    EXPECT_FALSE(data::map()->is_compatible_with(*required));
+}
+
+// FR-021: the Sequenceable constraint also dispatches to Set elements and Map
+// values.
+TEST(CategoryCompatibilityTests, SequenceableConstraintAppliesToSetAndMap) {
+    const auto required = data::make_sequenceable(data::integer());
+    EXPECT_TRUE(data::make_set(data::int32())->is_compatible_with(*required));
+    EXPECT_TRUE(data::make_map(data::utf8_string(), data::int32())->is_compatible_with(*required));
+    EXPECT_FALSE(data::make_map(data::int32(), data::utf8_string())->is_compatible_with(*required));
+    EXPECT_FALSE(data::set()->is_compatible_with(*required));
 }
 
 TEST(CategoryCompatibilityTests, SequenceableElementConstraintAppliesToConcreteList) {

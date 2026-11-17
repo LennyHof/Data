@@ -32,6 +32,9 @@ export [[nodiscard]] auto encoding_name(StringEncoding encoding) -> std::string_
  */
 export class StringType final : public PrimitiveType {
 public:
+    /// Stable identifier of this concrete type; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::String;
+
     /**
      * @brief Create a string data type.
      * @param encoding Optional Byte or UTF-8 encoding.

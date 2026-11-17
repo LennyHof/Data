@@ -17,7 +17,7 @@ namespace data {
 
 auto NumericCategory::members() const -> std::span<const TypeId> { return kMembers; }
 
-// A required Numeric accepts a provided Integer or Float (FR-024, FR-007).
+// A required Numeric accepts a provided Integer, Float, or Decimal (FR-020).
 auto NumericCategory::check_provided_data_type(const DataType& provided) const
     -> CompatibilityResult {
     if (!includes(provided.id())) {

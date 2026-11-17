@@ -16,7 +16,7 @@ import data.detail;
 namespace data {
 
 SequenceType::SequenceType(std::shared_ptr<const Type> element_type)
-    : CompositeType(TypeId::Sequence, compute_level(element_type)),
+    : CompositeType(kTypeId, compute_level(element_type), /*values_comparable=*/false),
       element_(std::move(element_type)) {}
 
 // Provided-versus-required rules for Sequence (FR-019): an unconstrained

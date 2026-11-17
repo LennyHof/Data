@@ -31,6 +31,9 @@ export [[nodiscard]] auto storage_name(FloatStorage storage) -> std::string_view
  */
 export class FloatType final : public PrimitiveType {
 public:
+    /// Stable identifier of this concrete type; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Float;
+
     /**
      * @brief Create a float data type.
      * @param storage Optional storage width.

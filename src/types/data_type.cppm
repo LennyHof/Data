@@ -29,6 +29,9 @@ public:
     /// Return the level computed and stored during construction.
     [[nodiscard]] auto level() const -> TypeLevel { return level_; }
 
+    /// True when values of this data type support comparison.
+    [[nodiscard]] auto values_comparable() const -> bool { return values_comparable_; }
+
     /**
      * @brief Return the complete description.
      *
@@ -47,11 +50,14 @@ public:
 
 protected:
     /**
-     * @brief Store the identifier and the constructor-computed level.
+     * @brief Store the identifier, the level, and the comparability flag.
      * @param id The stable identifier of the concrete data type.
      * @param level The level computed by the concrete constructor.
+     * @param values_comparable True when values of the concrete type support
+     *        comparison; computed by the concrete constructor.
      */
-    DataType(TypeId id, TypeLevel level) : id_(id), level_(level) {}
+    DataType(TypeId id, TypeLevel level, bool values_comparable)
+        : id_(id), level_(level), values_comparable_(values_comparable) {}
 
     /// Format the complete description for this data type.
     [[nodiscard]] virtual auto build_description() const -> std::string = 0;
@@ -59,6 +65,7 @@ protected:
 private:
     TypeId id_;
     TypeLevel level_;
+    bool values_comparable_;
     detail::DescriptionCache cache_;
 };
 

@@ -6,11 +6,21 @@
 import data.type;
 import data.type_level;
 import data.storage;
+import data.ordering;
+import data.time_mode;
+import data.boolean_type;
 import data.integer_type;
 import data.float_type;
+import data.decimal_type;
 import data.string_type;
+import data.date_type;
+import data.time_type;
+import data.date_time_type;
+import data.duration_type;
 import data.list_type;
 import data.sequence_type;
+import data.set_type;
+import data.map_type;
 import data.numeric_category;
 import data.collection_category;
 import data.sequenceable_category;
@@ -67,6 +77,63 @@ TEST(TypeLevelTests, SequenceLevels) {
     EXPECT_EQ(data::make_sequence()->level(), TypeLevel::Compare);
     EXPECT_EQ(data::make_sequence(data::integer())->level(), TypeLevel::Compare);
     EXPECT_EQ(data::make_sequence(data::int32())->level(), TypeLevel::Access);
+}
+
+// Boolean and Date (FR-006, FR-009): always Access.
+TEST(TypeLevelTests, BooleanAndDateLevels) {
+    EXPECT_EQ(data::make_boolean()->level(), TypeLevel::Access);
+    EXPECT_EQ(data::make_date()->level(), TypeLevel::Access);
+}
+
+// Decimal (FR-007): Access when precision (and normalized scale) are defined.
+TEST(TypeLevelTests, DecimalLevels) {
+    EXPECT_EQ(data::make_decimal()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_decimal(10U)->level(), TypeLevel::Access);
+    EXPECT_EQ(data::make_decimal(10U, 2U)->level(), TypeLevel::Access);
+}
+
+// Time and DateTime (FR-010): Access only when the mode is specified.
+TEST(TypeLevelTests, TimeAndDateTimeLevels) {
+    EXPECT_EQ(data::make_time()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_time(data::TimeMode::Local)->level(), TypeLevel::Access);
+    EXPECT_EQ(data::make_date_time()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_date_time(data::TimeMode::Zoned)->level(), TypeLevel::Access);
+}
+
+// Duration (FR-012): Access only when the unit group is specified.
+TEST(TypeLevelTests, DurationLevels) {
+    EXPECT_EQ(data::make_duration()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_duration(data::DurationUnitGroup::YearToMonth)->level(),
+              TypeLevel::Access);
+    EXPECT_EQ(data::make_duration(data::DurationUnitGroup::DayToSecond,
+                                  data::DurationResolution::Second)
+                  ->level(),
+              TypeLevel::Access);
+}
+
+// Set (FR-015): Access only when element type and ordering are specified and
+// the element type is Access-level.
+TEST(TypeLevelTests, SetLevels) {
+    EXPECT_EQ(data::make_set()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_set(data::int32())->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_set(nullptr, data::Ordering::Ordered)->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_set(data::integer(), data::Ordering::Ordered)->level(),
+              TypeLevel::Compare);
+    EXPECT_EQ(data::make_set(data::int32(), data::Ordering::Ordered)->level(), TypeLevel::Access);
+}
+
+// Map (FR-018): Access only when key type, value type, and key ordering are
+// all specified and both types are Access-level.
+TEST(TypeLevelTests, MapLevels) {
+    EXPECT_EQ(data::make_map()->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_map(data::int32(), data::utf8_string())->level(), TypeLevel::Compare);
+    EXPECT_EQ(data::make_map(data::int32(), data::utf8_string(), data::Ordering::Ordered)->level(),
+              TypeLevel::Access);
+    EXPECT_EQ(data::make_map(data::integer(), data::utf8_string(), data::Ordering::Ordered)
+                  ->level(),
+              TypeLevel::Compare);
+    EXPECT_EQ(data::make_map(data::int32(), data::string(), data::Ordering::Ordered)->level(),
+              TypeLevel::Compare);
 }
 
 // Categories (FR-028): every category reports Compare.

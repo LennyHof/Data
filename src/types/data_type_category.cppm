@@ -31,6 +31,9 @@ public:
     /// Return the Compare level stored during construction.
     [[nodiscard]] auto level() const -> TypeLevel { return level_; }
 
+    /// True when values of this category support comparison.
+    [[nodiscard]] auto values_comparable() const -> bool { return values_comparable_; }
+
     /**
      * @brief Return the complete description.
      *
@@ -64,10 +67,13 @@ public:
 
 protected:
     /**
-     * @brief Store the identifier and the Compare level.
+     * @brief Store the identifier, the Compare level, and the comparability flag.
      * @param id The stable identifier of the concrete category.
+     * @param values_comparable True when values of the concrete category
+     *        support comparison; computed by the concrete constructor.
      */
-    explicit DataTypeCategory(TypeId id) : id_(id), level_(TypeLevel::Compare) {}
+    DataTypeCategory(TypeId id, bool values_comparable)
+        : id_(id), level_(TypeLevel::Compare), values_comparable_(values_comparable) {}
 
     /// Format the complete description for this category.
     [[nodiscard]] virtual auto build_description() const -> std::string = 0;
@@ -75,6 +81,7 @@ protected:
 private:
     TypeId id_;
     TypeLevel level_;
+    bool values_comparable_;
     detail::DescriptionCache cache_;
 };
 

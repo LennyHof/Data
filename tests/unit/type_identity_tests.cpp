@@ -39,12 +39,40 @@ TEST(TypeIdentityTests, IdentifiersAreOrderedPrimitiveCompositeCategory) {
     EXPECT_LT(static_cast<int>(TypeId::Collection), static_cast<int>(TypeId::Sequenceable));
 }
 
-// FR-003: every identifier has its exact stable type ID name.
+// FR-002: the 16 identifiers follow the exact mandated order.
+TEST(TypeIdentityTests, SixteenIdentifiersFollowTheMandatedOrder) {
+    EXPECT_EQ(static_cast<int>(TypeId::Boolean), 0);
+    EXPECT_EQ(static_cast<int>(TypeId::Integer), 1);
+    EXPECT_EQ(static_cast<int>(TypeId::Float), 2);
+    EXPECT_EQ(static_cast<int>(TypeId::Decimal), 3);
+    EXPECT_EQ(static_cast<int>(TypeId::String), 4);
+    EXPECT_EQ(static_cast<int>(TypeId::Date), 5);
+    EXPECT_EQ(static_cast<int>(TypeId::Time), 6);
+    EXPECT_EQ(static_cast<int>(TypeId::DateTime), 7);
+    EXPECT_EQ(static_cast<int>(TypeId::Duration), 8);
+    EXPECT_EQ(static_cast<int>(TypeId::List), 9);
+    EXPECT_EQ(static_cast<int>(TypeId::Set), 10);
+    EXPECT_EQ(static_cast<int>(TypeId::Map), 11);
+    EXPECT_EQ(static_cast<int>(TypeId::Sequence), 12);
+    EXPECT_EQ(static_cast<int>(TypeId::Numeric), 13);
+    EXPECT_EQ(static_cast<int>(TypeId::Collection), 14);
+    EXPECT_EQ(static_cast<int>(TypeId::Sequenceable), 15);
+}
+
+// FR-002: every identifier has its exact stable type ID name.
 TEST(TypeIdentityTests, TypeIdNamesAreStable) {
+    EXPECT_EQ(data::type_id_name(TypeId::Boolean), "Boolean");
     EXPECT_EQ(data::type_id_name(TypeId::Integer), "Integer");
     EXPECT_EQ(data::type_id_name(TypeId::Float), "Float");
+    EXPECT_EQ(data::type_id_name(TypeId::Decimal), "Decimal");
     EXPECT_EQ(data::type_id_name(TypeId::String), "String");
+    EXPECT_EQ(data::type_id_name(TypeId::Date), "Date");
+    EXPECT_EQ(data::type_id_name(TypeId::Time), "Time");
+    EXPECT_EQ(data::type_id_name(TypeId::DateTime), "DateTime");
+    EXPECT_EQ(data::type_id_name(TypeId::Duration), "Duration");
     EXPECT_EQ(data::type_id_name(TypeId::List), "List");
+    EXPECT_EQ(data::type_id_name(TypeId::Set), "Set");
+    EXPECT_EQ(data::type_id_name(TypeId::Map), "Map");
     EXPECT_EQ(data::type_id_name(TypeId::Sequence), "Sequence");
     EXPECT_EQ(data::type_id_name(TypeId::Numeric), "Numeric");
     EXPECT_EQ(data::type_id_name(TypeId::Collection), "Collection");

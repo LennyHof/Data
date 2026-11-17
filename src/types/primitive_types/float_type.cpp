@@ -21,7 +21,8 @@ auto storage_name(FloatStorage storage) -> std::string_view {
 }
 
 FloatType::FloatType(std::optional<FloatStorage> storage)
-    : PrimitiveType(TypeId::Float, compute_level(storage)), storage_(storage) {}
+    : PrimitiveType(kTypeId, compute_level(storage), /*values_comparable=*/true),
+      storage_(storage) {}
 
 // Provided-versus-required rules for Float (FR-010): an unconstrained
 // requirement accepts any float; otherwise provided storage must be present

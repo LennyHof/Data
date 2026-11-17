@@ -10,13 +10,23 @@ import data.type;
 import data.type_id;
 import data.type_level;
 import data.storage;
+import data.ordering;
+import data.boolean_type;
 import data.integer_type;
 import data.float_type;
+import data.decimal_type;
 import data.string_type;
+import data.date_type;
+import data.time_type;
+import data.date_time_type;
+import data.duration_type;
 import data.list_type;
 import data.sequence_type;
+import data.set_type;
+import data.map_type;
 import data.numeric_category;
 import data.collection_category;
+import data.sequenceable_category;
 
 namespace {
 
@@ -27,6 +37,53 @@ TEST(CompatibilityTests, DifferentPrimitiveKindsAreIncompatible) {
     EXPECT_FALSE(data::integer()->is_compatible_with(*data::floating()));
     EXPECT_FALSE(data::floating()->is_compatible_with(*data::string()));
     EXPECT_FALSE(data::string()->is_compatible_with(*data::integer()));
+}
+
+// New primitive kinds are incompatible with every other kind, both ways.
+TEST(CompatibilityTests, NewPrimitiveKindsAreIncompatibleWithOtherKinds) {
+    EXPECT_FALSE(data::boolean()->is_compatible_with(*data::integer()));
+    EXPECT_FALSE(data::decimal()->is_compatible_with(*data::floating()));
+    EXPECT_FALSE(data::floating()->is_compatible_with(*data::decimal()));
+    EXPECT_FALSE(data::date()->is_compatible_with(*data::date_time()));
+    EXPECT_FALSE(data::date_time()->is_compatible_with(*data::date()));
+    EXPECT_FALSE(data::time_type()->is_compatible_with(*data::duration()));
+    EXPECT_FALSE(data::duration()->is_compatible_with(*data::time_type()));
+}
+
+// New composite kinds are incompatible with every other kind, both ways.
+TEST(CompatibilityTests, NewCompositeKindsAreIncompatibleWithOtherKinds) {
+    EXPECT_FALSE(data::set()->is_compatible_with(*data::list()));
+    EXPECT_FALSE(data::list()->is_compatible_with(*data::set()));
+    EXPECT_FALSE(data::map()->is_compatible_with(*data::set()));
+    EXPECT_FALSE(data::set()->is_compatible_with(*data::map()));
+    EXPECT_FALSE(data::map()->is_compatible_with(*data::sequence()));
+    EXPECT_FALSE(data::sequence()->is_compatible_with(*data::map()));
+    EXPECT_FALSE(data::boolean()->is_compatible_with(*data::set()));
+    EXPECT_FALSE(data::set()->is_compatible_with(*data::boolean()));
+}
+
+// New kinds never satisfy categories that exclude them.
+TEST(CompatibilityTests, NewKindsRespectCategoryMembership) {
+    EXPECT_FALSE(data::boolean()->is_compatible_with(*data::numeric()));
+    EXPECT_FALSE(data::date()->is_compatible_with(*data::numeric()));
+    EXPECT_FALSE(data::duration()->is_compatible_with(*data::collection()));
+    EXPECT_FALSE(data::sequence()->is_compatible_with(*data::collection()));
+    EXPECT_FALSE(data::decimal()->is_compatible_with(*data::sequenceable()));
+}
+
+// Nested composite constraints compare recursively through new kinds.
+TEST(CompatibilityTests, NestedCompositeConstraintsCompareRecursively) {
+    const auto required = data::make_set(data::make_list(data::integer()));
+    const auto provided = data::make_set(data::make_list(data::int32()));
+    EXPECT_TRUE(provided->is_compatible_with(*required));
+    const auto incompatible = data::make_set(data::make_list(data::utf8_string()));
+    EXPECT_FALSE(incompatible->is_compatible_with(*required));
+
+    const auto required_map = data::make_map(data::integer(), data::make_set(data::integer()));
+    const auto provided_map = data::make_map(data::int32(), data::make_set(data::int32()));
+    EXPECT_TRUE(provided_map->is_compatible_with(*required_map));
+    const auto incompatible_map = data::make_map(data::int32(), data::make_set(data::string()));
+    EXPECT_FALSE(incompatible_map->is_compatible_with(*required_map));
 }
 
 // FR-014: composite types of different kinds are incompatible, and primitive

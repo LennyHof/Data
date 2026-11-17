@@ -16,12 +16,16 @@ import data.type;
 namespace data {
 
 /**
- * @brief Numeric category: contains Integer and Float, with no properties.
+ * @brief Numeric category: contains Integer, Float, and Decimal, with no
+ *        properties.
  */
 export class NumericCategory final : public DataTypeCategory {
 public:
-    /// Create a Numeric category.
-    NumericCategory() : DataTypeCategory(TypeId::Numeric) {}
+    /// Stable identifier of this concrete category; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Numeric;
+
+    /// Create a Numeric category. Numeric values are comparable.
+    NumericCategory() : DataTypeCategory(kTypeId, /*values_comparable=*/true) {}
 
     [[nodiscard]] auto members() const -> std::span<const TypeId> override;
 
@@ -34,7 +38,8 @@ public:
 private:
     [[nodiscard]] auto build_description() const -> std::string override;
 
-    static constexpr std::array<TypeId, 2> kMembers{TypeId::Integer, TypeId::Float};
+    static constexpr std::array<TypeId, 3> kMembers{TypeId::Integer, TypeId::Float,
+                                                    TypeId::Decimal};
 };
 
 /**

@@ -18,6 +18,28 @@ import data.detail;
 namespace data {
 
 /**
+ * @brief A concrete data type class that Type::as can return.
+ */
+export template <typename T>
+concept concrete_data_type = std::derived_from<T, DataType> && requires {
+    { T::kTypeId } -> std::convertible_to<TypeId>;
+};
+
+/**
+ * @brief A concrete category class that Type::as can return.
+ */
+export template <typename T>
+concept concrete_category = std::derived_from<T, DataTypeCategory> && requires {
+    { T::kTypeId } -> std::convertible_to<TypeId>;
+};
+
+/**
+ * @brief A concrete data type or category class that Type::as can return.
+ */
+export template <typename T>
+concept concrete_content = concrete_data_type<T> || concrete_category<T>;
+
+/**
  * @brief Immutable root type value.
  *
  * A Type contains exactly one data type or one data type category, never
@@ -70,7 +92,33 @@ public:
     /// True when this provided type satisfies the required type.
     [[nodiscard]] auto is_compatible_with(const Type& required) const -> bool;
 
+    /// True when values of the contained data type or category support
+    /// comparison.
+    [[nodiscard]] auto values_comparable() const -> bool;
+
+    /**
+     * @brief Return the contained concrete data type or category.
+     * @tparam T The requested concrete data type or category class.
+     * @return A reference to the contained content.
+     * @throws std::invalid_argument When the contained content is not a T;
+     *         the message names the actual and the requested types.
+     */
+    template <concrete_content T>
+    [[nodiscard]] auto as() const -> const T& {
+        if (T::kTypeId != id_) {
+            throw_content_mismatch(T::kTypeId);
+        }
+        // The identifier match proves the dynamic type, so the downcast is safe.
+        if constexpr (concrete_data_type<T>) {
+            return *static_cast<const T*>(data_type());
+        } else {
+            return *static_cast<const T*>(category());
+        }
+    }
+
 private:
+    [[noreturn]] void throw_content_mismatch(TypeId requested) const;
+
     [[nodiscard]] auto is_category() const -> bool { return content_.index() == 1; }
     [[nodiscard]] auto data_type() const -> const DataType*;
     [[nodiscard]] auto category() const -> const DataTypeCategory*;

@@ -22,6 +22,9 @@ namespace data {
  */
 export class ListType final : public CompositeType {
 public:
+    /// Stable identifier of this concrete type; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::List;
+
     /**
      * @brief Create a list data type.
      * @param element_type Optional element type.

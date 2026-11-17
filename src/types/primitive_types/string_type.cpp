@@ -22,7 +22,7 @@ auto encoding_name(StringEncoding encoding) -> std::string_view {
 }
 
 StringType::StringType(std::optional<StringEncoding> encoding, std::optional<Storage> storage)
-    : PrimitiveType(TypeId::String, compute_level(encoding, storage)),
+    : PrimitiveType(kTypeId, compute_level(encoding, storage), /*values_comparable=*/true),
       encoding_(encoding),
       storage_(storage) {
     // Reject fixed-size UTF-8 strings with the exact diagnostic (FR-012).

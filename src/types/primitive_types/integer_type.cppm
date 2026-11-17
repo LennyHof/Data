@@ -41,6 +41,9 @@ export [[nodiscard]] auto storage_name(IntegerStorage storage) -> std::string_vi
  */
 export class IntegerType final : public PrimitiveType {
 public:
+    /// Stable identifier of this concrete type; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Integer;
+
     /**
      * @brief Create an integer data type.
      * @param encoding Optional signed or unsigned encoding.

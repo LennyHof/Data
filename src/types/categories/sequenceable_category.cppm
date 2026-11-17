@@ -16,11 +16,17 @@ import data.type;
 namespace data {
 
 /**
- * @brief Sequenceable category: contains List and Sequence, with an optional
- *        element-type constraint.
+ * @brief Sequenceable category: contains List, Sequence, Set, and Map, with
+ *        an optional element-type constraint.
+ *
+ * The constraint checks the element type of a List, Sequence, or Set and the
+ * value type of a Map.
  */
 export class SequenceableCategory final : public DataTypeCategory {
 public:
+    /// Stable identifier of this concrete category; used by Type::as.
+    static constexpr TypeId kTypeId = TypeId::Sequenceable;
+
     /**
      * @brief Create a Sequenceable category.
      * @param element_type Optional required element type constraint.
@@ -41,7 +47,8 @@ public:
 private:
     [[nodiscard]] auto build_description() const -> std::string override;
 
-    static constexpr std::array<TypeId, 2> kMembers{TypeId::List, TypeId::Sequence};
+    static constexpr std::array<TypeId, 4> kMembers{TypeId::List, TypeId::Sequence, TypeId::Set,
+                                                    TypeId::Map};
 
     std::shared_ptr<const Type> element_;
 };

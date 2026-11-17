@@ -32,7 +32,7 @@ auto storage_name(IntegerStorage storage) -> std::string_view {
 
 IntegerType::IntegerType(std::optional<IntegerEncoding> encoding,
                          std::optional<IntegerStorage> storage)
-    : PrimitiveType(TypeId::Integer, compute_level(encoding, storage)),
+    : PrimitiveType(kTypeId, compute_level(encoding, storage), /*values_comparable=*/true),
       encoding_(encoding),
       storage_(storage) {}
 

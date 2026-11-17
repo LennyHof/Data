@@ -79,4 +79,20 @@ auto Type::is_compatible_with(const Type& required) const -> bool {
     return check_compatibility(required).compatible;
 }
 
+// The contained content computed its comparability flag during construction
+// (FR-004, FR-005).
+auto Type::values_comparable() const -> bool {
+    return is_category() ? category()->values_comparable() : data_type()->values_comparable();
+}
+
+// A mismatched as<T>() request reports both stable names (FR-003).
+void Type::throw_content_mismatch(TypeId requested) const {
+    std::string message = "Type object's type is ";
+    message += type_id_name(id_);
+    message += ", not ";
+    message += type_id_name(requested);
+    message += ".";
+    throw std::invalid_argument(message);
+}
+
 }  // namespace data
