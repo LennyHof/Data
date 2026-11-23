@@ -36,9 +36,9 @@ private:
  * @brief Create a Date type.
  * @return A shared pointer to the new immutable type.
  */
-export [[nodiscard]] auto make_date() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto make_date() -> std::shared_ptr<const DateType>;
 
 /// Predefined unconstrained Date.
-export [[nodiscard]] auto date() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto date() -> std::shared_ptr<const DateType>;
 
 }  // namespace data

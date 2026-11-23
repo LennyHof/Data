@@ -48,15 +48,15 @@ private:
  * @return A shared pointer to the new immutable type.
  */
 export [[nodiscard]] auto make_time(std::optional<TimeMode> mode = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const TimeType>;
 
 /// Predefined unconstrained Time.
-export [[nodiscard]] auto time_type() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto time_type() -> std::shared_ptr<const TimeType>;
 
 /// Predefined Local Time.
-export [[nodiscard]] auto local_time() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto local_time() -> std::shared_ptr<const TimeType>;
 
 /// Predefined Zoned Time.
-export [[nodiscard]] auto zoned_time() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto zoned_time() -> std::shared_ptr<const TimeType>;
 
 }  // namespace data

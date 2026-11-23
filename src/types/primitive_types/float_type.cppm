@@ -60,15 +60,15 @@ private:
  * @return A shared pointer to the new immutable type.
  */
 export [[nodiscard]] auto make_float(std::optional<FloatStorage> storage = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const FloatType>;
 
 /// Predefined unspecified Float.
-export [[nodiscard]] auto floating() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto floating() -> std::shared_ptr<const FloatType>;
 
 /// Predefined 32-bit Float.
-export [[nodiscard]] auto float32() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto float32() -> std::shared_ptr<const FloatType>;
 
 /// Predefined 64-bit Float.
-export [[nodiscard]] auto float64() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto float64() -> std::shared_ptr<const FloatType>;
 
 }  // namespace data

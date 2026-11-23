@@ -37,13 +37,13 @@ TEST(MapTypeTests, IdentifiesItself) {
 // The key type, value type, and key ordering properties round-trip.
 TEST(MapTypeTests, PropertiesRoundTrip) {
     const auto type = data::make_map(data::int32(), data::utf8_string(), Ordering::Unordered);
-    const auto& map = type->as<MapType>();
-    EXPECT_EQ(map.key_type().get(), data::int32().get());
-    EXPECT_EQ(map.value_type().get(), data::utf8_string().get());
-    EXPECT_EQ(map.ordering(), Ordering::Unordered);
-    EXPECT_EQ(data::make_map()->as<MapType>().key_type(), nullptr);
-    EXPECT_EQ(data::make_map()->as<MapType>().value_type(), nullptr);
-    EXPECT_FALSE(data::make_map()->as<MapType>().ordering().has_value());
+    const auto map = type->as<MapType>();
+    EXPECT_EQ(map->key_type().get(), data::int32().get());
+    EXPECT_EQ(map->value_type().get(), data::utf8_string().get());
+    EXPECT_EQ(map->ordering(), Ordering::Unordered);
+    EXPECT_EQ(data::make_map()->as<MapType>()->key_type(), nullptr);
+    EXPECT_EQ(data::make_map()->as<MapType>()->value_type(), nullptr);
+    EXPECT_FALSE(data::make_map()->as<MapType>()->ordering().has_value());
 }
 
 // FR-017: an ordered map with a specified non-comparable key type is rejected

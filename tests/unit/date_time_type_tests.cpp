@@ -26,8 +26,8 @@ TEST(DateTimeTypeTests, IdentifiesItself) {
 
 // FR-010: the mode property round-trips.
 TEST(DateTimeTypeTests, ModeRoundTrips) {
-    EXPECT_EQ(data::make_date_time(TimeMode::Zoned)->as<DateTimeType>().mode(), TimeMode::Zoned);
-    EXPECT_FALSE(data::make_date_time()->as<DateTimeType>().mode().has_value());
+    EXPECT_EQ(data::make_date_time(TimeMode::Zoned)->as<DateTimeType>()->mode(), TimeMode::Zoned);
+    EXPECT_FALSE(data::make_date_time()->as<DateTimeType>()->mode().has_value());
 }
 
 // FR-010: Access when the mode is specified; Compare otherwise.

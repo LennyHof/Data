@@ -79,33 +79,33 @@ private:
  */
 export [[nodiscard]] auto make_integer(std::optional<IntegerEncoding> encoding = {},
                                        std::optional<IntegerStorage> storage = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const IntegerType>;
 
 /// Predefined unspecified Integer.
-export [[nodiscard]] auto integer() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto integer() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined signed 8-bit Integer.
-export [[nodiscard]] auto int8() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto int8() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined signed 16-bit Integer.
-export [[nodiscard]] auto int16() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto int16() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined signed 32-bit Integer.
-export [[nodiscard]] auto int32() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto int32() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined signed 64-bit Integer.
-export [[nodiscard]] auto int64() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto int64() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined unsigned 8-bit Integer.
-export [[nodiscard]] auto uint8() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto uint8() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined unsigned 16-bit Integer.
-export [[nodiscard]] auto uint16() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto uint16() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined unsigned 32-bit Integer.
-export [[nodiscard]] auto uint32() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto uint32() -> std::shared_ptr<const IntegerType>;
 
 /// Predefined unsigned 64-bit Integer.
-export [[nodiscard]] auto uint64() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto uint64() -> std::shared_ptr<const IntegerType>;
 
 }  // namespace data

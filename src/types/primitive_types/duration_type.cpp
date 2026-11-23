@@ -12,6 +12,7 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -65,7 +66,12 @@ DurationType::DurationType(std::optional<DurationUnitGroup> group,
                            std::optional<DurationResolution> resolution)
     : PrimitiveType(kTypeId,
                     group.has_value() ? TypeLevel::Access : TypeLevel::Compare,
-                    /*values_comparable=*/true),
+                    /*values_comparable=*/true,
+                    group.has_value()
+                        ? std::optional{group == DurationUnitGroup::YearToMonth
+                                            ? AccessorId::YearToMonthDuration
+                                            : AccessorId::DayToSecondDuration}
+                        : std::nullopt),
       group_(group),
       resolution_(resolution) {
     validate(group_, resolution_);
@@ -120,22 +126,23 @@ auto DurationType::build_description() const -> std::string {
 }
 
 auto make_duration(std::optional<DurationUnitGroup> group,
-                   std::optional<DurationResolution> resolution) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const DurationType>(group, resolution));
+                   std::optional<DurationResolution> resolution)
+    -> std::shared_ptr<const DurationType> {
+    return std::make_shared<const DurationType>(group, resolution);
 }
 
 // Predefined Duration forms (FR-013, FR-022). Each accessor returns one shared instance.
-auto duration() -> std::shared_ptr<const Type> {
+auto duration() -> std::shared_ptr<const DurationType> {
     static const auto predefined = make_duration();
     return predefined;
 }
 
-auto year_to_month_duration() -> std::shared_ptr<const Type> {
+auto year_to_month_duration() -> std::shared_ptr<const DurationType> {
     static const auto predefined = make_duration(DurationUnitGroup::YearToMonth);
     return predefined;
 }
 
-auto day_to_second_duration() -> std::shared_ptr<const Type> {
+auto day_to_second_duration() -> std::shared_ptr<const DurationType> {
     static const auto predefined = make_duration(DurationUnitGroup::DayToSecond);
     return predefined;
 }

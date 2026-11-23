@@ -11,12 +11,16 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
 
 SequenceType::SequenceType(std::shared_ptr<const Type> element_type)
-    : CompositeType(kTypeId, compute_level(element_type), /*values_comparable=*/false),
+    : CompositeType(kTypeId, compute_level(element_type), /*values_comparable=*/false,
+                    compute_level(element_type) == TypeLevel::Access
+                        ? std::optional{AccessorId::Sequence}
+                        : std::nullopt),
       element_(std::move(element_type)) {}
 
 // Provided-versus-required rules for Sequence (FR-019): an unconstrained
@@ -49,13 +53,13 @@ auto SequenceType::compute_level(const std::shared_ptr<const Type>& element_type
                : TypeLevel::Compare;
 }
 
-auto make_sequence(std::shared_ptr<const Type> element_type) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const SequenceType>(std::move(element_type)));
+auto make_sequence(std::shared_ptr<const Type> element_type)
+    -> std::shared_ptr<const SequenceType> {
+    return std::make_shared<const SequenceType>(std::move(element_type));
 }
 
 // Predefined unspecified Sequence (FR-020).
-auto sequence() -> std::shared_ptr<const Type> {
+auto sequence() -> std::shared_ptr<const SequenceType> {
     static const auto predefined = make_sequence();
     return predefined;
 }

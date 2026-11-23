@@ -62,9 +62,9 @@ private:
  */
 export [[nodiscard]] auto make_list(std::shared_ptr<const Type> element_type = nullptr,
                                     std::optional<Storage> storage = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const ListType>;
 
 /// Predefined unspecified List.
-export [[nodiscard]] auto list() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto list() -> std::shared_ptr<const ListType>;
 
 }  // namespace data

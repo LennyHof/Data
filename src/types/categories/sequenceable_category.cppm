@@ -59,9 +59,9 @@ private:
  * @return A shared pointer to the new immutable type.
  */
 export [[nodiscard]] auto make_sequenceable(std::shared_ptr<const Type> element_type = nullptr)
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const SequenceableCategory>;
 
 /// Predefined unconstrained Sequenceable category.
-export [[nodiscard]] auto sequenceable() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto sequenceable() -> std::shared_ptr<const SequenceableCategory>;
 
 }  // namespace data

@@ -98,15 +98,15 @@ private:
  */
 export [[nodiscard]] auto make_duration(std::optional<DurationUnitGroup> group = {},
                                         std::optional<DurationResolution> resolution = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const DurationType>;
 
 /// Predefined unconstrained Duration.
-export [[nodiscard]] auto duration() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto duration() -> std::shared_ptr<const DurationType>;
 
 /// Predefined year-to-month Duration with no resolution.
-export [[nodiscard]] auto year_to_month_duration() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto year_to_month_duration() -> std::shared_ptr<const DurationType>;
 
 /// Predefined day-to-second Duration with no resolution.
-export [[nodiscard]] auto day_to_second_duration() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto day_to_second_duration() -> std::shared_ptr<const DurationType>;
 
 }  // namespace data

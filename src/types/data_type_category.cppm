@@ -1,7 +1,9 @@
 module;
 
 #include <span>
+#include <optional>
 #include <string>
+#include <string_view>
 
 export module data.data_type_category;
 
@@ -9,38 +11,18 @@ import data.type_id;
 import data.type_level;
 import data.compatibility;
 import data.data_type;
-import data.detail;
+import data.type;
 
 namespace data {
 
 /**
  * @brief Abstract base for a nonempty set of data types.
  *
- * A category is immutable and always reports the Compare level. It builds
- * its description once on first request.
+ * A category is immutable and always reports the Compare level.
  */
-export class DataTypeCategory {
+export class DataTypeCategory : public Type {
 public:
-    virtual ~DataTypeCategory() = default;
-    DataTypeCategory(const DataTypeCategory&) = delete;
-    auto operator=(const DataTypeCategory&) -> DataTypeCategory& = delete;
-
-    /// Return the stable identifier of this category.
-    [[nodiscard]] auto id() const -> TypeId { return id_; }
-
-    /// Return the Compare level stored during construction.
-    [[nodiscard]] auto level() const -> TypeLevel { return level_; }
-
-    /// True when values of this category support comparison.
-    [[nodiscard]] auto values_comparable() const -> bool { return values_comparable_; }
-
-    /**
-     * @brief Return the complete description.
-     *
-     * Build and cache the description on first use. Later requests return
-     * the cached text.
-     */
-    [[nodiscard]] auto describe() const -> const std::string&;
+    static constexpr std::string_view kTypeName = "Data Type Category";
 
     /// List the data type kinds this category represents.
     [[nodiscard]] virtual auto members() const -> std::span<const TypeId> = 0;
@@ -73,16 +55,11 @@ protected:
      *        support comparison; computed by the concrete constructor.
      */
     DataTypeCategory(TypeId id, bool values_comparable)
-        : id_(id), level_(TypeLevel::Compare), values_comparable_(values_comparable) {}
-
-    /// Format the complete description for this category.
-    [[nodiscard]] virtual auto build_description() const -> std::string = 0;
+        : Type(id, TypeLevel::Compare, values_comparable, std::nullopt) {}
 
 private:
-    TypeId id_;
-    TypeLevel level_;
-    bool values_comparable_;
-    detail::DescriptionCache cache_;
+    [[nodiscard]] auto check_provided_type(const Type& provided) const
+        -> CompatibilityResult override;
 };
 
 }  // namespace data

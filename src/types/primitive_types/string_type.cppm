@@ -72,15 +72,15 @@ private:
  */
 export [[nodiscard]] auto make_string(std::optional<StringEncoding> encoding = {},
                                       std::optional<Storage> storage = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const StringType>;
 
 /// Predefined unspecified String.
-export [[nodiscard]] auto string() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto string() -> std::shared_ptr<const StringType>;
 
 /// Predefined Byte-encoded, Variable Size String.
-export [[nodiscard]] auto byte_string() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto byte_string() -> std::shared_ptr<const StringType>;
 
 /// Predefined UTF-8-encoded, Variable Size String.
-export [[nodiscard]] auto utf8_string() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto utf8_string() -> std::shared_ptr<const StringType>;
 
 }  // namespace data

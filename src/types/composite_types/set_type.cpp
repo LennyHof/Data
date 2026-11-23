@@ -14,6 +14,7 @@ import data.compatibility;
 import data.data_type;
 import data.ordering;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -41,7 +42,10 @@ auto compute_values_comparable(const std::shared_ptr<const Type>& element_type,
 
 SetType::SetType(std::shared_ptr<const Type> element_type, std::optional<Ordering> ordering)
     : CompositeType(kTypeId, compute_level(element_type, ordering),
-                    compute_values_comparable(element_type, ordering)),
+                    compute_values_comparable(element_type, ordering),
+                    compute_level(element_type, ordering) == TypeLevel::Access
+                        ? std::optional{AccessorId::Set}
+                        : std::nullopt),
       element_(std::move(element_type)),
       ordering_(ordering) {
     // Reject an ordered set with a specified non-comparable element type with
@@ -92,23 +96,22 @@ auto SetType::build_description() const -> std::string {
 }
 
 auto make_set(std::shared_ptr<const Type> element_type, std::optional<Ordering> ordering)
-    -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const SetType>(std::move(element_type), ordering));
+    -> std::shared_ptr<const SetType> {
+    return std::make_shared<const SetType>(std::move(element_type), ordering);
 }
 
 // Predefined Set forms (FR-016, FR-022). Each accessor returns one shared instance.
-auto set() -> std::shared_ptr<const Type> {
+auto set() -> std::shared_ptr<const SetType> {
     static const auto predefined = make_set();
     return predefined;
 }
 
-auto ordered_set() -> std::shared_ptr<const Type> {
+auto ordered_set() -> std::shared_ptr<const SetType> {
     static const auto predefined = make_set(nullptr, Ordering::Ordered);
     return predefined;
 }
 
-auto unordered_set() -> std::shared_ptr<const Type> {
+auto unordered_set() -> std::shared_ptr<const SetType> {
     static const auto predefined = make_set(nullptr, Ordering::Unordered);
     return predefined;
 }

@@ -36,9 +36,9 @@ private:
  * @brief Create a Boolean type.
  * @return A shared pointer to the new immutable type.
  */
-export [[nodiscard]] auto make_boolean() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto make_boolean() -> std::shared_ptr<const BooleanType>;
 
 /// Predefined unconstrained Boolean.
-export [[nodiscard]] auto boolean() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto boolean() -> std::shared_ptr<const BooleanType>;
 
 }  // namespace data

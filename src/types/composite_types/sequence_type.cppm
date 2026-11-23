@@ -50,9 +50,9 @@ private:
  * @return A shared pointer to the new immutable type.
  */
 export [[nodiscard]] auto make_sequence(std::shared_ptr<const Type> element_type = nullptr)
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const SequenceType>;
 
 /// Predefined unspecified Sequence.
-export [[nodiscard]] auto sequence() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto sequence() -> std::shared_ptr<const SequenceType>;
 
 }  // namespace data

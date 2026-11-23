@@ -99,13 +99,13 @@ auto CollectionCategory::build_description() const -> std::string {
     return text;
 }
 
-auto make_collection(std::shared_ptr<const Type> element_type) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const CollectionCategory>(std::move(element_type)));
+auto make_collection(std::shared_ptr<const Type> element_type)
+    -> std::shared_ptr<const CollectionCategory> {
+    return std::make_shared<const CollectionCategory>(std::move(element_type));
 }
 
 // Predefined unconstrained Collection category.
-auto collection() -> std::shared_ptr<const Type> {
+auto collection() -> std::shared_ptr<const CollectionCategory> {
     static const auto predefined = make_collection();
     return predefined;
 }

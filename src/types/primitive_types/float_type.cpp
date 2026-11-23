@@ -12,6 +12,7 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -21,7 +22,10 @@ auto storage_name(FloatStorage storage) -> std::string_view {
 }
 
 FloatType::FloatType(std::optional<FloatStorage> storage)
-    : PrimitiveType(kTypeId, compute_level(storage), /*values_comparable=*/true),
+    : PrimitiveType(kTypeId, compute_level(storage), /*values_comparable=*/true,
+                    compute_level(storage) == TypeLevel::Access
+                        ? std::optional{AccessorId::Float}
+                        : std::nullopt),
       storage_(storage) {}
 
 // Provided-versus-required rules for Float (FR-010): an unconstrained
@@ -60,22 +64,22 @@ auto FloatType::compute_level(std::optional<FloatStorage> storage) -> TypeLevel 
     return storage.has_value() ? TypeLevel::Access : TypeLevel::Compare;
 }
 
-auto make_float(std::optional<FloatStorage> storage) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const FloatType>(storage));
+auto make_float(std::optional<FloatStorage> storage) -> std::shared_ptr<const FloatType> {
+    return std::make_shared<const FloatType>(storage);
 }
 
 // Predefined Float forms (FR-013). Each accessor returns one shared instance.
-auto floating() -> std::shared_ptr<const Type> {
+auto floating() -> std::shared_ptr<const FloatType> {
     static const auto predefined = make_float();
     return predefined;
 }
 
-auto float32() -> std::shared_ptr<const Type> {
+auto float32() -> std::shared_ptr<const FloatType> {
     static const auto predefined = make_float(FloatStorage::B32);
     return predefined;
 }
 
-auto float64() -> std::shared_ptr<const Type> {
+auto float64() -> std::shared_ptr<const FloatType> {
     static const auto predefined = make_float(FloatStorage::B64);
     return predefined;
 }

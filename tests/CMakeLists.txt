@@ -13,6 +13,10 @@ FetchContent_MakeAvailable(googletest)
 add_executable(data_library_tests
     unit/type_identity_tests.cpp
     unit/type_level_tests.cpp
+    unit/type_hierarchy_tests.cpp
+    unit/factory_result_tests.cpp
+    unit/accessor_id_tests.cpp
+    unit/description_cache_tests.cpp
     unit/integer_type_tests.cpp
     unit/float_type_tests.cpp
     unit/string_type_tests.cpp

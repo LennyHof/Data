@@ -39,11 +39,11 @@ TEST(SetTypeTests, OrderingNamesAreExact) {
 // The element type and ordering properties round-trip.
 TEST(SetTypeTests, PropertiesRoundTrip) {
     const auto type = data::make_set(data::int32(), Ordering::Unordered);
-    const auto& set = type->as<SetType>();
-    EXPECT_EQ(set.element_type().get(), data::int32().get());
-    EXPECT_EQ(set.ordering(), Ordering::Unordered);
-    EXPECT_EQ(data::make_set()->as<SetType>().element_type(), nullptr);
-    EXPECT_FALSE(data::make_set()->as<SetType>().ordering().has_value());
+    const auto set = type->as<SetType>();
+    EXPECT_EQ(set->element_type().get(), data::int32().get());
+    EXPECT_EQ(set->ordering(), Ordering::Unordered);
+    EXPECT_EQ(data::make_set()->as<SetType>()->element_type(), nullptr);
+    EXPECT_FALSE(data::make_set()->as<SetType>()->ordering().has_value());
 }
 
 // FR-014: an ordered set with a specified non-comparable element type is

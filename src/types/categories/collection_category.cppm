@@ -58,9 +58,9 @@ private:
  * @return A shared pointer to the new immutable type.
  */
 export [[nodiscard]] auto make_collection(std::shared_ptr<const Type> element_type = nullptr)
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const CollectionCategory>;
 
 /// Predefined unconstrained Collection category.
-export [[nodiscard]] auto collection() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto collection() -> std::shared_ptr<const CollectionCategory>;
 
 }  // namespace data

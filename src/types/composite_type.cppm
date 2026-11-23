@@ -1,3 +1,7 @@
+module;
+
+#include <string_view>
+
 export module data.composite_type;
 
 import data.data_type;
@@ -11,6 +15,9 @@ namespace data {
  * are compared recursively.
  */
 export class CompositeType : public DataType {
+public:
+    static constexpr std::string_view kTypeName = "Composite";
+
 protected:
     using DataType::DataType;
 };

@@ -13,6 +13,7 @@ import data.compatibility;
 import data.data_type;
 import data.time_mode;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -21,7 +22,8 @@ namespace data {
 DateTimeType::DateTimeType(std::optional<TimeMode> mode)
     : PrimitiveType(kTypeId,
                     mode.has_value() ? TypeLevel::Access : TypeLevel::Compare,
-                    /*values_comparable=*/true),
+                    /*values_comparable=*/true,
+                    mode.has_value() ? std::optional{AccessorId::DateTime} : std::nullopt),
       mode_(mode) {}
 
 // Provided-versus-required rules for DateTime (FR-010): a requirement without
@@ -55,22 +57,22 @@ auto DateTimeType::build_description() const -> std::string {
     return text;
 }
 
-auto make_date_time(std::optional<TimeMode> mode) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const DateTimeType>(mode));
+auto make_date_time(std::optional<TimeMode> mode) -> std::shared_ptr<const DateTimeType> {
+    return std::make_shared<const DateTimeType>(mode);
 }
 
 // Predefined DateTime forms (FR-010, FR-022). Each accessor returns one shared instance.
-auto date_time() -> std::shared_ptr<const Type> {
+auto date_time() -> std::shared_ptr<const DateTimeType> {
     static const auto predefined = make_date_time();
     return predefined;
 }
 
-auto local_date_time() -> std::shared_ptr<const Type> {
+auto local_date_time() -> std::shared_ptr<const DateTimeType> {
     static const auto predefined = make_date_time(TimeMode::Local);
     return predefined;
 }
 
-auto zoned_date_time() -> std::shared_ptr<const Type> {
+auto zoned_date_time() -> std::shared_ptr<const DateTimeType> {
     static const auto predefined = make_date_time(TimeMode::Zoned);
     return predefined;
 }

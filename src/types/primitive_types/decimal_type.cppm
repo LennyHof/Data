@@ -74,9 +74,9 @@ private:
  */
 export [[nodiscard]] auto make_decimal(std::optional<unsigned int> precision = {},
                                        std::optional<unsigned int> scale = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const DecimalType>;
 
 /// Predefined unconstrained Decimal.
-export [[nodiscard]] auto decimal() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto decimal() -> std::shared_ptr<const DecimalType>;
 
 }  // namespace data

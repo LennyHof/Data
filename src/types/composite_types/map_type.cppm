@@ -69,15 +69,15 @@ private:
 export [[nodiscard]] auto make_map(std::shared_ptr<const Type> key_type = nullptr,
                                    std::shared_ptr<const Type> value_type = nullptr,
                                    std::optional<Ordering> ordering = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const MapType>;
 
 /// Predefined unconstrained Map.
-export [[nodiscard]] auto map() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto map() -> std::shared_ptr<const MapType>;
 
 /// Predefined Ordered Map with no key or value types.
-export [[nodiscard]] auto ordered_map() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto ordered_map() -> std::shared_ptr<const MapType>;
 
 /// Predefined Unordered Map with no key or value types.
-export [[nodiscard]] auto unordered_map() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto unordered_map() -> std::shared_ptr<const MapType>;
 
 }  // namespace data

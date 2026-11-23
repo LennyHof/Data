@@ -14,6 +14,7 @@ target_sources(data_library
     PUBLIC
         FILE_SET CXX_MODULES FILES
             types/type_id.cppm
+            types/accessor_id.cppm
             types/type_level.cppm
             types/compatibility.cppm
             types/detail/detail.cppm
@@ -45,6 +46,7 @@ target_sources(data_library
             types/categories/sequenceable_category.cppm
     PRIVATE
         types/type_id.cpp
+        types/accessor_id.cpp
         types/storage.cpp
         types/ordering.cpp
         types/time_mode.cpp

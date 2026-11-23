@@ -13,6 +13,7 @@ import data.compatibility;
 import data.data_type;
 import data.storage;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -22,7 +23,12 @@ auto encoding_name(StringEncoding encoding) -> std::string_view {
 }
 
 StringType::StringType(std::optional<StringEncoding> encoding, std::optional<Storage> storage)
-    : PrimitiveType(kTypeId, compute_level(encoding, storage), /*values_comparable=*/true),
+    : PrimitiveType(
+          kTypeId, compute_level(encoding, storage), /*values_comparable=*/true,
+          compute_level(encoding, storage) == TypeLevel::Access
+              ? std::optional{encoding == StringEncoding::Byte ? AccessorId::ByteString
+                                                               : AccessorId::Utf8String}
+              : std::nullopt),
       encoding_(encoding),
       storage_(storage) {
     // Reject fixed-size UTF-8 strings with the exact diagnostic (FR-012).
@@ -83,23 +89,23 @@ auto StringType::compute_level(const std::optional<StringEncoding>& encoding,
 }
 
 auto make_string(std::optional<StringEncoding> encoding, std::optional<Storage> storage)
-    -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const StringType>(encoding, storage));
+    -> std::shared_ptr<const StringType> {
+    return std::make_shared<const StringType>(encoding, storage);
 }
 
 // Predefined String forms (FR-013). Each accessor returns one shared instance.
-auto string() -> std::shared_ptr<const Type> {
+auto string() -> std::shared_ptr<const StringType> {
     static const auto predefined = make_string();
     return predefined;
 }
 
-auto byte_string() -> std::shared_ptr<const Type> {
+auto byte_string() -> std::shared_ptr<const StringType> {
     static const auto predefined =
         make_string(StringEncoding::Byte, Storage(Storage::Mode::VariableSize));
     return predefined;
 }
 
-auto utf8_string() -> std::shared_ptr<const Type> {
+auto utf8_string() -> std::shared_ptr<const StringType> {
     static const auto predefined =
         make_string(StringEncoding::Utf8, Storage(Storage::Mode::VariableSize));
     return predefined;

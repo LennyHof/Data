@@ -1,18 +1,27 @@
 module;
 
 #include <algorithm>
+#include <optional>
 #include <string>
 
 module data.data_type_category;
 
 import data.type_id;
+import data.type;
+import data.compatibility;
 import data.detail;
 
 namespace data {
 
-// Build the FR-005 description once and return the cached copy afterward.
-auto DataTypeCategory::describe() const -> const std::string& {
-    return cache_.get([this] { return build_description(); });
+auto DataTypeCategory::check_provided_type(const Type& provided) const -> CompatibilityResult {
+    if (const auto* provided_category = dynamic_cast<const DataTypeCategory*>(&provided)) {
+        return check_provided_category(*provided_category);
+    }
+    if (const auto* provided_data_type = dynamic_cast<const DataType*>(&provided)) {
+        return check_provided_data_type(*provided_data_type);
+    }
+    return detail::incompatible_result(
+        provided.describe(), describe(), "the provided type is not a data type or category");
 }
 
 auto DataTypeCategory::includes(TypeId kind) const -> bool {

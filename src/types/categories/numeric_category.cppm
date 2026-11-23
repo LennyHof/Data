@@ -46,9 +46,9 @@ private:
  * @brief Create a Numeric category type.
  * @return A shared pointer to the new immutable type.
  */
-export [[nodiscard]] auto make_numeric() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto make_numeric() -> std::shared_ptr<const NumericCategory>;
 
 /// Predefined unspecified Numeric category.
-export [[nodiscard]] auto numeric() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto numeric() -> std::shared_ptr<const NumericCategory>;
 
 }  // namespace data

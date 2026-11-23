@@ -1,44 +1,27 @@
 module;
 
+#include <optional>
 #include <string>
+#include <string_view>
 
 export module data.data_type;
 
+import data.accessor_id;
 import data.type_id;
 import data.type_level;
 import data.compatibility;
-import data.detail;
+import data.type;
 
 namespace data {
 
 /**
  * @brief Abstract base for all primitive and composite data types.
  *
- * A data type is immutable. It stores its level during construction and
- * builds its description once on first request.
+ * A data type is immutable and shares common type state through Type.
  */
-export class DataType {
+export class DataType : public Type {
 public:
-    virtual ~DataType() = default;
-    DataType(const DataType&) = delete;
-    auto operator=(const DataType&) -> DataType& = delete;
-
-    /// Return the stable identifier of this data type.
-    [[nodiscard]] auto id() const -> TypeId { return id_; }
-
-    /// Return the level computed and stored during construction.
-    [[nodiscard]] auto level() const -> TypeLevel { return level_; }
-
-    /// True when values of this data type support comparison.
-    [[nodiscard]] auto values_comparable() const -> bool { return values_comparable_; }
-
-    /**
-     * @brief Return the complete description.
-     *
-     * Build and cache the description on first use. Later requests return
-     * the cached text.
-     */
-    [[nodiscard]] auto describe() const -> const std::string&;
+    static constexpr std::string_view kTypeName = "Data Type";
 
     /**
      * @brief Check a provided data type against this required data type.
@@ -49,24 +32,12 @@ public:
         -> CompatibilityResult = 0;
 
 protected:
-    /**
-     * @brief Store the identifier, the level, and the comparability flag.
-     * @param id The stable identifier of the concrete data type.
-     * @param level The level computed by the concrete constructor.
-     * @param values_comparable True when values of the concrete type support
-     *        comparison; computed by the concrete constructor.
-     */
-    DataType(TypeId id, TypeLevel level, bool values_comparable)
-        : id_(id), level_(level), values_comparable_(values_comparable) {}
-
-    /// Format the complete description for this data type.
-    [[nodiscard]] virtual auto build_description() const -> std::string = 0;
+    DataType(TypeId id, TypeLevel level, bool values_comparable,
+             std::optional<AccessorId> accessor_id = std::nullopt);
 
 private:
-    TypeId id_;
-    TypeLevel level_;
-    bool values_comparable_;
-    detail::DescriptionCache cache_;
+    [[nodiscard]] auto check_provided_type(const Type& provided) const
+        -> CompatibilityResult override;
 };
 
 /**

@@ -11,6 +11,7 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -49,7 +50,10 @@ void validate(const std::optional<unsigned int>& precision,
 // Decimal values are comparable (FR-004). Precision without scale normalizes
 // to scale zero; integer digits derive once as precision minus scale (FR-007).
 DecimalType::DecimalType(std::optional<unsigned int> precision, std::optional<unsigned int> scale)
-    : PrimitiveType(kTypeId, compute_level(precision), /*values_comparable=*/true),
+    : PrimitiveType(kTypeId, compute_level(precision), /*values_comparable=*/true,
+                    compute_level(precision) == TypeLevel::Access
+                        ? std::optional{AccessorId::Decimal}
+                        : std::nullopt),
       precision_(precision) {
     validate(precision, scale);
     scale_ = precision_.has_value() && !scale.has_value() ? std::optional<unsigned int>{0} : scale;
@@ -98,12 +102,12 @@ auto DecimalType::build_description() const -> std::string {
 }
 
 auto make_decimal(std::optional<unsigned int> precision, std::optional<unsigned int> scale)
-    -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const DecimalType>(precision, scale));
+    -> std::shared_ptr<const DecimalType> {
+    return std::make_shared<const DecimalType>(precision, scale);
 }
 
 // Predefined unconstrained Decimal (FR-007, FR-022).
-auto decimal() -> std::shared_ptr<const Type> {
+auto decimal() -> std::shared_ptr<const DecimalType> {
     static const auto predefined = make_decimal();
     return predefined;
 }

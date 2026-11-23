@@ -14,6 +14,7 @@ import data.compatibility;
 import data.data_type;
 import data.ordering;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -45,7 +46,10 @@ auto compute_values_comparable(const std::shared_ptr<const Type>& key_type,
 MapType::MapType(std::shared_ptr<const Type> key_type, std::shared_ptr<const Type> value_type,
                  std::optional<Ordering> ordering)
     : CompositeType(kTypeId, compute_level(key_type, value_type, ordering),
-                    compute_values_comparable(key_type, value_type)),
+                    compute_values_comparable(key_type, value_type),
+                    compute_level(key_type, value_type, ordering) == TypeLevel::Access
+                        ? std::optional{AccessorId::Map}
+                        : std::nullopt),
       key_(std::move(key_type)),
       value_(std::move(value_type)),
       ordering_(ordering) {
@@ -116,23 +120,23 @@ auto MapType::build_description() const -> std::string {
 }
 
 auto make_map(std::shared_ptr<const Type> key_type, std::shared_ptr<const Type> value_type,
-              std::optional<Ordering> ordering) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const MapType>(std::move(key_type), std::move(value_type), ordering));
+              std::optional<Ordering> ordering) -> std::shared_ptr<const MapType> {
+    return std::make_shared<const MapType>(
+        std::move(key_type), std::move(value_type), ordering);
 }
 
 // Predefined Map forms (FR-019, FR-022). Each accessor returns one shared instance.
-auto map() -> std::shared_ptr<const Type> {
+auto map() -> std::shared_ptr<const MapType> {
     static const auto predefined = make_map();
     return predefined;
 }
 
-auto ordered_map() -> std::shared_ptr<const Type> {
+auto ordered_map() -> std::shared_ptr<const MapType> {
     static const auto predefined = make_map(nullptr, nullptr, Ordering::Ordered);
     return predefined;
 }
 
-auto unordered_map() -> std::shared_ptr<const Type> {
+auto unordered_map() -> std::shared_ptr<const MapType> {
     static const auto predefined = make_map(nullptr, nullptr, Ordering::Unordered);
     return predefined;
 }

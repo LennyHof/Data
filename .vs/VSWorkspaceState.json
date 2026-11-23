@@ -9,9 +9,12 @@
     "\\specs",
     "\\src",
     "\\src\\types",
+    "\\src\\types\\categories",
     "\\src\\types\\composite_types",
-    "\\src\\types\\primitive_types"
+    "\\src\\types\\primitive_types",
+    "\\tests",
+    "\\tests\\unit"
   ],
-  "SelectedNode": "\\src\\types\\type_id.cpp",
+  "SelectedNode": "\\CMakeLists.txt",
   "PreviewInSolutionExplorer": false
 }

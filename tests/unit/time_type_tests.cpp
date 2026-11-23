@@ -28,8 +28,8 @@ TEST(TimeTypeTests, IdentifiesItself) {
 TEST(TimeTypeTests, ModeNamesAreExact) {
     EXPECT_EQ(data::time_mode_name(TimeMode::Local), "Local");
     EXPECT_EQ(data::time_mode_name(TimeMode::Zoned), "Zoned");
-    EXPECT_EQ(data::make_time(TimeMode::Local)->as<TimeType>().mode(), TimeMode::Local);
-    EXPECT_FALSE(data::make_time()->as<TimeType>().mode().has_value());
+    EXPECT_EQ(data::make_time(TimeMode::Local)->as<TimeType>()->mode(), TimeMode::Local);
+    EXPECT_FALSE(data::make_time()->as<TimeType>()->mode().has_value());
 }
 
 // FR-010: Access when the mode is specified; Compare otherwise.

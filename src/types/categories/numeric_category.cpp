@@ -42,12 +42,12 @@ auto NumericCategory::check_provided_category(const DataTypeCategory& provided) 
 // Numeric has no properties and renders as its type ID name alone (FR-005).
 auto NumericCategory::build_description() const -> std::string { return "Numeric"; }
 
-auto make_numeric() -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const NumericCategory>());
+auto make_numeric() -> std::shared_ptr<const NumericCategory> {
+    return std::make_shared<const NumericCategory>();
 }
 
 // Predefined unspecified Numeric category (FR-024).
-auto numeric() -> std::shared_ptr<const Type> {
+auto numeric() -> std::shared_ptr<const NumericCategory> {
     static const auto predefined = make_numeric();
     return predefined;
 }

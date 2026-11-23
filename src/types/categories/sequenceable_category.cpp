@@ -105,13 +105,13 @@ auto SequenceableCategory::build_description() const -> std::string {
     return text;
 }
 
-auto make_sequenceable(std::shared_ptr<const Type> element_type) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const SequenceableCategory>(std::move(element_type)));
+auto make_sequenceable(std::shared_ptr<const Type> element_type)
+    -> std::shared_ptr<const SequenceableCategory> {
+    return std::make_shared<const SequenceableCategory>(std::move(element_type));
 }
 
 // Predefined unconstrained Sequenceable category.
-auto sequenceable() -> std::shared_ptr<const Type> {
+auto sequenceable() -> std::shared_ptr<const SequenceableCategory> {
     static const auto predefined = make_sequenceable();
     return predefined;
 }

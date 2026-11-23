@@ -2,83 +2,39 @@ module;
 
 #include <concepts>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
-#include <variant>
 
 export module data.type;
 
+import data.accessor_id;
 import data.type_id;
 import data.type_level;
 import data.compatibility;
-import data.data_type;
-import data.data_type_category;
 import data.detail;
 
 namespace data {
 
 /**
- * @brief A concrete data type class that Type::as can return.
+ * @brief Immutable polymorphic root for data types and data type categories.
  */
-export template <typename T>
-concept concrete_data_type = std::derived_from<T, DataType> && requires {
-    { T::kTypeId } -> std::convertible_to<TypeId>;
-};
-
-/**
- * @brief A concrete category class that Type::as can return.
- */
-export template <typename T>
-concept concrete_category = std::derived_from<T, DataTypeCategory> && requires {
-    { T::kTypeId } -> std::convertible_to<TypeId>;
-};
-
-/**
- * @brief A concrete data type or category class that Type::as can return.
- */
-export template <typename T>
-concept concrete_content = concrete_data_type<T> || concrete_category<T>;
-
-/**
- * @brief Immutable root type value.
- *
- * A Type contains exactly one data type or one data type category, never
- * both, and owns it uniquely. Identity, properties, and level never change
- * after construction. Type objects are never copied; they circulate as
- * shared pointers returned by factory functions.
- */
-export class Type {
+export class Type : public std::enable_shared_from_this<Type> {
 public:
-    Type(const Type&) = delete;             // types are never copied;
-    auto operator=(const Type&) -> Type& = delete;  // they circulate as shared pointers
+    virtual ~Type() = default;
+    Type(const Type&) = delete;
+    auto operator=(const Type&) -> Type& = delete;
 
-    /**
-     * @brief Create a type that contains exactly one data type.
-     * @param data_type The data type; must not be null.
-     * @throws std::invalid_argument When the data type is null.
-     */
-    explicit Type(std::unique_ptr<const DataType> data_type);
-
-    /**
-     * @brief Create a type that contains exactly one data type category.
-     * @param category The category; must not be null.
-     * @throws std::invalid_argument When the category is null.
-     */
-    explicit Type(std::unique_ptr<const DataTypeCategory> category);
-
-    /// Return the stable identifier of the contained data type or category.
     [[nodiscard]] auto id() const -> TypeId { return id_; }
-
-    /// Return the level computed and stored during construction.
-    [[nodiscard]] auto level() const -> TypeLevel;
+    [[nodiscard]] auto level() const -> TypeLevel { return level_; }
+    [[nodiscard]] auto accessor_id() const -> std::optional<AccessorId> { return accessor_id_; }
 
     /**
      * @brief Return the complete description.
      *
-     * Unspecified optional properties appear as "None". The contained data
-     * type or category builds its description once and caches it.
+     * The complete object builds its description once and caches it.
      */
-    [[nodiscard]] auto describe() const -> std::string;
+    [[nodiscard]] auto describe() const -> const std::string&;
 
     /**
      * @brief Detailed compatibility check of this provided type against a
@@ -92,40 +48,44 @@ public:
     /// True when this provided type satisfies the required type.
     [[nodiscard]] auto is_compatible_with(const Type& required) const -> bool;
 
-    /// True when values of the contained data type or category support
-    /// comparison.
+    /// True when values of this type support comparison.
     [[nodiscard]] auto values_comparable() const -> bool;
 
     /**
-     * @brief Return the contained concrete data type or category.
-     * @tparam T The requested concrete data type or category class.
-     * @return A reference to the contained content.
-     * @throws std::invalid_argument When the contained content is not a T;
-     *         the message names the actual and the requested types.
+     * @brief Return a shared handle to this object as a descendant type.
+     * @tparam T A concrete or intermediate descendant of Type.
+     * @throws std::invalid_argument When this object is not the requested type.
      */
-    template <concrete_content T>
-    [[nodiscard]] auto as() const -> const T& {
-        if (T::kTypeId != id_) {
-            throw_content_mismatch(T::kTypeId);
+    template <typename T>
+        requires std::derived_from<T, Type>
+    [[nodiscard]] auto as() const -> std::shared_ptr<const T> {
+        const auto* target = dynamic_cast<const T*>(this);
+        if (target == nullptr) {
+            if constexpr (requires { T::kTypeId; }) {
+                throw_type_mismatch(type_id_name(T::kTypeId));
+            } else {
+                throw_type_mismatch(T::kTypeName);
+            }
         }
-        // The identifier match proves the dynamic type, so the downcast is safe.
-        if constexpr (concrete_data_type<T>) {
-            return *static_cast<const T*>(data_type());
-        } else {
-            return *static_cast<const T*>(category());
-        }
+        return std::shared_ptr<const T>(shared_from_this(), target);
     }
 
+protected:
+    Type(TypeId id, TypeLevel level, bool values_comparable,
+         std::optional<AccessorId> accessor_id);
+
+    [[nodiscard]] virtual auto build_description() const -> std::string = 0;
+    [[nodiscard]] virtual auto check_provided_type(const Type& provided) const
+        -> CompatibilityResult = 0;
+
 private:
-    [[noreturn]] void throw_content_mismatch(TypeId requested) const;
+    [[noreturn]] void throw_type_mismatch(std::string_view requested) const;
 
-    [[nodiscard]] auto is_category() const -> bool { return content_.index() == 1; }
-    [[nodiscard]] auto data_type() const -> const DataType*;
-    [[nodiscard]] auto category() const -> const DataTypeCategory*;
-
-    std::variant<std::unique_ptr<const DataType>, std::unique_ptr<const DataTypeCategory>>
-        content_;
-    TypeId id_{};
+    TypeId id_;
+    TypeLevel level_;
+    bool values_comparable_;
+    std::optional<AccessorId> accessor_id_;
+    detail::DescriptionCache cache_;
 };
 
 /**

@@ -12,6 +12,7 @@ import data.type_level;
 import data.compatibility;
 import data.data_type;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -32,7 +33,11 @@ auto storage_name(IntegerStorage storage) -> std::string_view {
 
 IntegerType::IntegerType(std::optional<IntegerEncoding> encoding,
                          std::optional<IntegerStorage> storage)
-    : PrimitiveType(kTypeId, compute_level(encoding, storage), /*values_comparable=*/true),
+    : PrimitiveType(
+          kTypeId, compute_level(encoding, storage), /*values_comparable=*/true,
+          compute_level(encoding, storage) == TypeLevel::Access
+              ? std::optional{AccessorId::Integer}
+              : std::nullopt),
       encoding_(encoding),
       storage_(storage) {}
 
@@ -87,52 +92,52 @@ auto IntegerType::compute_level(std::optional<IntegerEncoding> encoding,
 }
 
 auto make_integer(std::optional<IntegerEncoding> encoding, std::optional<IntegerStorage> storage)
-    -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const IntegerType>(encoding, storage));
+    -> std::shared_ptr<const IntegerType> {
+    return std::make_shared<const IntegerType>(encoding, storage);
 }
 
 // Predefined Integer forms (FR-013). Each accessor returns one shared instance.
-auto integer() -> std::shared_ptr<const Type> {
+auto integer() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer();
     return predefined;
 }
 
-auto int8() -> std::shared_ptr<const Type> {
+auto int8() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Signed, IntegerStorage::B8);
     return predefined;
 }
 
-auto int16() -> std::shared_ptr<const Type> {
+auto int16() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Signed, IntegerStorage::B16);
     return predefined;
 }
 
-auto int32() -> std::shared_ptr<const Type> {
+auto int32() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Signed, IntegerStorage::B32);
     return predefined;
 }
 
-auto int64() -> std::shared_ptr<const Type> {
+auto int64() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Signed, IntegerStorage::B64);
     return predefined;
 }
 
-auto uint8() -> std::shared_ptr<const Type> {
+auto uint8() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Unsigned, IntegerStorage::B8);
     return predefined;
 }
 
-auto uint16() -> std::shared_ptr<const Type> {
+auto uint16() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Unsigned, IntegerStorage::B16);
     return predefined;
 }
 
-auto uint32() -> std::shared_ptr<const Type> {
+auto uint32() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Unsigned, IntegerStorage::B32);
     return predefined;
 }
 
-auto uint64() -> std::shared_ptr<const Type> {
+auto uint64() -> std::shared_ptr<const IntegerType> {
     static const auto predefined = make_integer(IntegerEncoding::Unsigned, IntegerStorage::B64);
     return predefined;
 }

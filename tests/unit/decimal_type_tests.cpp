@@ -27,20 +27,20 @@ TEST(DecimalTypeTests, IdentifiesItself) {
 // FR-007: precision without scale normalizes to scale zero.
 TEST(DecimalTypeTests, PrecisionWithoutScaleNormalizesToScaleZero) {
     const auto type = data::make_decimal(10U);
-    const auto& decimal = type->as<DecimalType>();
-    ASSERT_TRUE(decimal.precision().has_value());
-    EXPECT_EQ(*decimal.precision(), 10U);
-    ASSERT_TRUE(decimal.scale().has_value());
-    EXPECT_EQ(*decimal.scale(), 0U);
+    const auto decimal = type->as<DecimalType>();
+    ASSERT_TRUE(decimal->precision().has_value());
+    EXPECT_EQ(*decimal->precision(), 10U);
+    ASSERT_TRUE(decimal->scale().has_value());
+    EXPECT_EQ(*decimal->scale(), 0U);
 }
 
 // FR-007: integer digits derive as precision minus scale.
 TEST(DecimalTypeTests, IntegerDigitsArePrecisionMinusScale) {
     const auto type = data::make_decimal(10U, 2U);
-    const auto& decimal = type->as<DecimalType>();
-    ASSERT_TRUE(decimal.integer_digits().has_value());
-    EXPECT_EQ(*decimal.integer_digits(), 8U);
-    EXPECT_FALSE(data::make_decimal()->as<DecimalType>().integer_digits().has_value());
+    const auto decimal = type->as<DecimalType>();
+    ASSERT_TRUE(decimal->integer_digits().has_value());
+    EXPECT_EQ(*decimal->integer_digits(), 8U);
+    EXPECT_FALSE(data::make_decimal()->as<DecimalType>()->integer_digits().has_value());
 }
 
 // FR-007: precision boundaries 1 and 65 are valid; scale may equal precision.

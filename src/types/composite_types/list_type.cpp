@@ -13,12 +13,17 @@ import data.compatibility;
 import data.data_type;
 import data.storage;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
 
 ListType::ListType(std::shared_ptr<const Type> element_type, std::optional<Storage> storage)
-    : CompositeType(kTypeId, compute_level(element_type, storage), /*values_comparable=*/true),
+    : CompositeType(
+          kTypeId, compute_level(element_type, storage), /*values_comparable=*/true,
+          compute_level(element_type, storage) == TypeLevel::Access
+              ? std::optional{AccessorId::List}
+              : std::nullopt),
       element_(std::move(element_type)),
       storage_(storage) {
     // Reject storage without an element type with the exact diagnostic (FR-017).
@@ -78,13 +83,12 @@ auto ListType::compute_level(const std::shared_ptr<const Type>& element_type,
 }
 
 auto make_list(std::shared_ptr<const Type> element_type, std::optional<Storage> storage)
-    -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(
-        std::make_unique<const ListType>(std::move(element_type), storage));
+    -> std::shared_ptr<const ListType> {
+    return std::make_shared<const ListType>(std::move(element_type), storage);
 }
 
 // Predefined unspecified List (FR-018).
-auto list() -> std::shared_ptr<const Type> {
+auto list() -> std::shared_ptr<const ListType> {
     static const auto predefined = make_list();
     return predefined;
 }

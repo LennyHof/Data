@@ -61,15 +61,15 @@ private:
  */
 export [[nodiscard]] auto make_set(std::shared_ptr<const Type> element_type = nullptr,
                                    std::optional<Ordering> ordering = {})
-    -> std::shared_ptr<const Type>;
+    -> std::shared_ptr<const SetType>;
 
 /// Predefined unconstrained Set.
-export [[nodiscard]] auto set() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto set() -> std::shared_ptr<const SetType>;
 
 /// Predefined Ordered Set with no element type.
-export [[nodiscard]] auto ordered_set() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto ordered_set() -> std::shared_ptr<const SetType>;
 
 /// Predefined Unordered Set with no element type.
-export [[nodiscard]] auto unordered_set() -> std::shared_ptr<const Type>;
+export [[nodiscard]] auto unordered_set() -> std::shared_ptr<const SetType>;
 
 }  // namespace data

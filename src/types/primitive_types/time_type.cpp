@@ -13,6 +13,7 @@ import data.compatibility;
 import data.data_type;
 import data.time_mode;
 import data.type;
+import data.accessor_id;
 import data.detail;
 
 namespace data {
@@ -21,7 +22,8 @@ namespace data {
 TimeType::TimeType(std::optional<TimeMode> mode)
     : PrimitiveType(kTypeId,
                     mode.has_value() ? TypeLevel::Access : TypeLevel::Compare,
-                    /*values_comparable=*/true),
+                    /*values_comparable=*/true,
+                    mode.has_value() ? std::optional{AccessorId::Time} : std::nullopt),
       mode_(mode) {}
 
 // Provided-versus-required rules for Time (FR-010): a requirement without a
@@ -55,22 +57,22 @@ auto TimeType::build_description() const -> std::string {
     return text;
 }
 
-auto make_time(std::optional<TimeMode> mode) -> std::shared_ptr<const Type> {
-    return std::make_shared<const Type>(std::make_unique<const TimeType>(mode));
+auto make_time(std::optional<TimeMode> mode) -> std::shared_ptr<const TimeType> {
+    return std::make_shared<const TimeType>(mode);
 }
 
 // Predefined Time forms (FR-010, FR-022). Each accessor returns one shared instance.
-auto time_type() -> std::shared_ptr<const Type> {
+auto time_type() -> std::shared_ptr<const TimeType> {
     static const auto predefined = make_time();
     return predefined;
 }
 
-auto local_time() -> std::shared_ptr<const Type> {
+auto local_time() -> std::shared_ptr<const TimeType> {
     static const auto predefined = make_time(TimeMode::Local);
     return predefined;
 }
 
-auto zoned_time() -> std::shared_ptr<const Type> {
+auto zoned_time() -> std::shared_ptr<const TimeType> {
     static const auto predefined = make_time(TimeMode::Zoned);
     return predefined;
 }
