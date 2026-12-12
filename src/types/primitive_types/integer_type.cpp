@@ -36,7 +36,9 @@ IntegerType::IntegerType(std::optional<IntegerEncoding> encoding,
     : PrimitiveType(
           kTypeId, compute_level(encoding, storage), /*values_comparable=*/true,
           compute_level(encoding, storage) == TypeLevel::Access
-              ? std::optional{AccessorId::Integer}
+              ? std::optional{encoding == IntegerEncoding::Signed
+                                  ? AccessorId::Int
+                                  : AccessorId::UInt}
               : std::nullopt),
       encoding_(encoding),
       storage_(storage) {}

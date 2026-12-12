@@ -30,16 +30,19 @@ using data::AccessorId;
 
 TEST(AccessorIdTests, EnumerationNamesAreCompleteAndStable) {
     static_assert(static_cast<int>(AccessorId::Boolean) == 0);
-    static_assert(static_cast<int>(AccessorId::Sequence) == 14);
+    static_assert(static_cast<int>(AccessorId::Sequence) == 17);
     EXPECT_EQ(data::accessor_id_name(AccessorId::Boolean), "Boolean");
-    EXPECT_EQ(data::accessor_id_name(AccessorId::Integer), "Integer");
+    EXPECT_EQ(data::accessor_id_name(AccessorId::Int), "Int");
+    EXPECT_EQ(data::accessor_id_name(AccessorId::UInt), "UInt");
     EXPECT_EQ(data::accessor_id_name(AccessorId::Float), "Float");
     EXPECT_EQ(data::accessor_id_name(AccessorId::Decimal), "Decimal");
     EXPECT_EQ(data::accessor_id_name(AccessorId::ByteString), "ByteString");
     EXPECT_EQ(data::accessor_id_name(AccessorId::Utf8String), "Utf8String");
     EXPECT_EQ(data::accessor_id_name(AccessorId::Date), "Date");
     EXPECT_EQ(data::accessor_id_name(AccessorId::Time), "Time");
+    EXPECT_EQ(data::accessor_id_name(AccessorId::ZonedTime), "ZonedTime");
     EXPECT_EQ(data::accessor_id_name(AccessorId::DateTime), "DateTime");
+    EXPECT_EQ(data::accessor_id_name(AccessorId::ZonedDateTime), "ZonedDateTime");
     EXPECT_EQ(data::accessor_id_name(AccessorId::YearToMonthDuration), "YearToMonthDuration");
     EXPECT_EQ(data::accessor_id_name(AccessorId::DayToSecondDuration), "DayToSecondDuration");
     EXPECT_EQ(data::accessor_id_name(AccessorId::List), "List");
@@ -58,13 +61,19 @@ TEST(AccessorIdTests, AccessLevelPrimitiveTypesUseTheirFixedIdentifiers) {
     EXPECT_EQ(data::make_boolean()->accessor_id(), AccessorId::Boolean);
     EXPECT_EQ(data::make_integer(data::IntegerEncoding::Signed, data::IntegerStorage::B32)
                   ->accessor_id(),
-              AccessorId::Integer);
+              AccessorId::Int);
+    EXPECT_EQ(data::make_integer(data::IntegerEncoding::Unsigned, data::IntegerStorage::B32)
+                  ->accessor_id(),
+              AccessorId::UInt);
     EXPECT_EQ(data::make_float(data::FloatStorage::B64)->accessor_id(), AccessorId::Float);
     EXPECT_EQ(data::make_decimal(10U, 2U)->accessor_id(), AccessorId::Decimal);
     EXPECT_EQ(data::make_date()->accessor_id(), AccessorId::Date);
     EXPECT_EQ(data::make_time(data::TimeMode::Local)->accessor_id(), AccessorId::Time);
-    EXPECT_EQ(data::make_date_time(data::TimeMode::Zoned)->accessor_id(),
+    EXPECT_EQ(data::make_time(data::TimeMode::Zoned)->accessor_id(), AccessorId::ZonedTime);
+    EXPECT_EQ(data::make_date_time(data::TimeMode::Local)->accessor_id(),
               AccessorId::DateTime);
+    EXPECT_EQ(data::make_date_time(data::TimeMode::Zoned)->accessor_id(),
+              AccessorId::ZonedDateTime);
 }
 
 TEST(AccessorIdTests, StringAndDurationIdentifiersDependOnProperties) {

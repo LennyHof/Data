@@ -23,7 +23,11 @@ DateTimeType::DateTimeType(std::optional<TimeMode> mode)
     : PrimitiveType(kTypeId,
                     mode.has_value() ? TypeLevel::Access : TypeLevel::Compare,
                     /*values_comparable=*/true,
-                    mode.has_value() ? std::optional{AccessorId::DateTime} : std::nullopt),
+                    mode.has_value()
+                        ? std::optional{mode == TimeMode::Local
+                                            ? AccessorId::DateTime
+                                            : AccessorId::ZonedDateTime}
+                        : std::nullopt),
       mode_(mode) {}
 
 // Provided-versus-required rules for DateTime (FR-010): a requirement without

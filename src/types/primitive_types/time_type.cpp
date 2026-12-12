@@ -23,7 +23,11 @@ TimeType::TimeType(std::optional<TimeMode> mode)
     : PrimitiveType(kTypeId,
                     mode.has_value() ? TypeLevel::Access : TypeLevel::Compare,
                     /*values_comparable=*/true,
-                    mode.has_value() ? std::optional{AccessorId::Time} : std::nullopt),
+                    mode.has_value()
+                        ? std::optional{mode == TimeMode::Local
+                                            ? AccessorId::Time
+                                            : AccessorId::ZonedTime}
+                        : std::nullopt),
       mode_(mode) {}
 
 // Provided-versus-required rules for Time (FR-010): a requirement without a

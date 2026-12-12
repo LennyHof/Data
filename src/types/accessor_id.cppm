@@ -8,14 +8,17 @@ namespace data {
 
 export enum class AccessorId {
     Boolean,
-    Integer,
+    Int,
+    UInt,
     Float,
     Decimal,
     ByteString,
     Utf8String,
     Date,
     Time,
+    ZonedTime,
     DateTime,
+    ZonedDateTime,
     YearToMonthDuration,
     DayToSecondDuration,
     List,
