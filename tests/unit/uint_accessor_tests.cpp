@@ -9,6 +9,7 @@
 import data.uint_accessor;
 import data.uint_adaptor;
 import data.integer_type;
+import data.accessor_id;
 
 namespace {
 
@@ -170,6 +171,52 @@ TEST(UIntAccessorTests, ProviderConstructorValidatesInOrder) {
     } catch (const std::invalid_argument& error) {
         EXPECT_STREQ(error.what(), "Adaptor must not be null.");
     }
+}
+
+TEST(UIntAccessorTests, TypeDirectedConstructionRetainsExactTypeAtZero) {
+    const std::shared_ptr<const data::IntegerType> types[] = {
+        data::uint8(), data::uint16(), data::uint32(), data::uint64(),
+    };
+    for (const auto& type : types) {
+        data::UInt value(type);
+        EXPECT_EQ(value.integer_type(), type);
+        EXPECT_EQ(value.data_type(), type);
+        EXPECT_EQ(value.get(), 0);
+    }
+    EXPECT_EQ(data::UInt::kAccessorId, data::AccessorId::UInt);
+}
+
+TEST(UIntAccessorTests, TypeDirectedConstructionValidatesTypeThenSignedness) {
+    EXPECT_THROW(
+        {
+            try {
+                data::UInt value(std::shared_ptr<const data::IntegerType>{});
+            } catch (const std::invalid_argument& error) {
+                EXPECT_STREQ(error.what(), "Integer type must be access level.");
+                throw;
+            }
+        },
+        std::invalid_argument);
+    EXPECT_THROW(
+        {
+            try {
+                data::UInt value(data::integer());
+            } catch (const std::invalid_argument& error) {
+                EXPECT_STREQ(error.what(), "Integer type must be access level.");
+                throw;
+            }
+        },
+        std::invalid_argument);
+    EXPECT_THROW(
+        {
+            try {
+                data::UInt value(data::int8());
+            } catch (const std::invalid_argument& error) {
+                EXPECT_STREQ(error.what(), "Integer type must be unsigned.");
+                throw;
+            }
+        },
+        std::invalid_argument);
 }
 
 TEST(UIntAccessorTests, ProviderReceivesExactTypeAndDelegates) {

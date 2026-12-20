@@ -24,6 +24,7 @@ target_sources(data_library
             types/ordering.cppm
             types/time_mode.cppm
             types/data_type.cppm
+            types/data_type_for.cppm
             types/primitive_type.cppm
             types/composite_type.cppm
             types/data_type_category.cppm
@@ -51,6 +52,7 @@ target_sources(data_library
             accessors/primitive_types/int.cppm
             accessors/primitive_types/uint.cppm
             accessors/primitive_types/float.cppm
+            values/value.cppm
     PRIVATE
         types/type_id.cpp
         types/accessor_id.cpp
@@ -80,4 +82,5 @@ target_sources(data_library
         accessors/primitive_types/int.cpp
         accessors/primitive_types/uint.cpp
         accessors/primitive_types/float.cpp
+        values/value.cpp
 )

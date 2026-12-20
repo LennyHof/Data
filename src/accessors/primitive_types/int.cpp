@@ -41,6 +41,16 @@ namespace {
 
 Int::Int(std::int64_t value) : type_(int64()), storage_(value) {}
 
+Int::Int(std::shared_ptr<const IntegerType> type)
+    : type_(std::move(type)), storage_(std::int64_t{0}) {
+    if (type_ == nullptr || type_->level() != TypeLevel::Access) {
+        throw std::invalid_argument("Integer type must be access level.");
+    }
+    if (type_->encoding().value() != IntegerEncoding::Signed) {
+        throw std::invalid_argument("Integer type must be signed.");
+    }
+}
+
 Int::Int(std::unique_ptr<IntAdaptor> adaptor, std::shared_ptr<const IntegerType> type)
     : type_(std::move(type)), storage_(std::move(adaptor)) {
     if (type_ == nullptr || type_->level() != TypeLevel::Access) {

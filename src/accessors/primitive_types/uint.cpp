@@ -30,6 +30,16 @@ namespace {
 
 UInt::UInt(std::uint64_t value) : type_(uint64()), storage_(value) {}
 
+UInt::UInt(std::shared_ptr<const IntegerType> type)
+    : type_(std::move(type)), storage_(std::uint64_t{0}) {
+    if (type_ == nullptr || type_->level() != TypeLevel::Access) {
+        throw std::invalid_argument("Integer type must be access level.");
+    }
+    if (type_->encoding().value() != IntegerEncoding::Unsigned) {
+        throw std::invalid_argument("Integer type must be unsigned.");
+    }
+}
+
 UInt::UInt(std::unique_ptr<UIntAdaptor> adaptor, std::shared_ptr<const IntegerType> type)
     : type_(std::move(type)), storage_(std::move(adaptor)) {
     if (type_ == nullptr || type_->level() != TypeLevel::Access) {

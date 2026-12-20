@@ -8,6 +8,7 @@
 import data.float_accessor;
 import data.float_adaptor;
 import data.float_type;
+import data.accessor_id;
 
 namespace {
 
@@ -162,6 +163,42 @@ TEST(FloatAccessorTests, ProviderConstructorValidatesTypeAndAdaptor) {
     } catch (const std::invalid_argument& error) {
         EXPECT_STREQ(error.what(), "Adaptor must not be null.");
     }
+}
+
+TEST(FloatAccessorTests, TypeDirectedConstructionRetainsExactTypeAtZero) {
+    const std::shared_ptr<const data::FloatType> types[] = {
+        data::float32(), data::float64(),
+    };
+    for (const auto& type : types) {
+        data::Float value(type);
+        EXPECT_EQ(value.float_type(), type);
+        EXPECT_EQ(value.data_type(), type);
+        EXPECT_DOUBLE_EQ(value.get(), 0.0);
+    }
+    EXPECT_EQ(data::Float::kAccessorId, data::AccessorId::Float);
+}
+
+TEST(FloatAccessorTests, TypeDirectedConstructionRejectsInvalidType) {
+    EXPECT_THROW(
+        {
+            try {
+                data::Float value(std::shared_ptr<const data::FloatType>{});
+            } catch (const std::invalid_argument& error) {
+                EXPECT_STREQ(error.what(), "Float type must be access level.");
+                throw;
+            }
+        },
+        std::invalid_argument);
+    EXPECT_THROW(
+        {
+            try {
+                data::Float value(data::floating());
+            } catch (const std::invalid_argument& error) {
+                EXPECT_STREQ(error.what(), "Float type must be access level.");
+                throw;
+            }
+        },
+        std::invalid_argument);
 }
 
 TEST(FloatAccessorTests, ProviderReceivesExactTypeAndDelegates) {

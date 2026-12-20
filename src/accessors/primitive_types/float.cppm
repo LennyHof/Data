@@ -7,6 +7,7 @@ module;
 export module data.float_accessor;
 
 import data.accessor;
+import data.accessor_id;
 import data.data_type;
 import data.float_type;
 import data.float_adaptor;
@@ -16,8 +17,16 @@ namespace data {
 /// Floating-point accessor with embedded or provider-backed storage.
 export class Float final : public Accessor {
 public:
+    static constexpr AccessorId kAccessorId = AccessorId::Float;
+
     Float() = delete;
     explicit Float(double value);
+    /**
+     * @brief Create a zero value of an access-level float type.
+     * @param type The exact float type to retain.
+     * @throws std::invalid_argument When the type is not access level.
+     */
+    explicit Float(std::shared_ptr<const FloatType> type);
     Float(std::unique_ptr<FloatAdaptor> adaptor, std::shared_ptr<const FloatType> type);
 
     Float(const Float& other);

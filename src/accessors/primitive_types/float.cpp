@@ -33,6 +33,13 @@ Float::Float(double value) : type_(float64()), storage_(value) {
     validate(value);
 }
 
+Float::Float(std::shared_ptr<const FloatType> type)
+    : type_(std::move(type)), storage_(double{0.0}) {
+    if (type_ == nullptr || type_->level() != TypeLevel::Access) {
+        throw std::invalid_argument("Float type must be access level.");
+    }
+}
+
 Float::Float(std::unique_ptr<FloatAdaptor> adaptor, std::shared_ptr<const FloatType> type)
     : type_(std::move(type)), storage_(std::move(adaptor)) {
     if (type_ == nullptr || type_->level() != TypeLevel::Access) {

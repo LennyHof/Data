@@ -39,6 +39,8 @@ add_executable(data_library_tests
     unit/int_accessor_tests.cpp
     unit/uint_accessor_tests.cpp
     unit/float_accessor_tests.cpp
+    unit/data_type_for_tests.cpp
+    unit/value_tests.cpp
 )
 
 target_link_libraries(data_library_tests
