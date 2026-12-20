@@ -45,14 +45,14 @@ target_sources(data_library
             types/categories/numeric_category.cppm
             types/categories/collection_category.cppm
             types/categories/sequenceable_category.cppm
-            accessors/accessor.cppm
-            adaptors/primitive_types/int_adaptor.cppm
-            adaptors/primitive_types/uint_adaptor.cppm
-            adaptors/primitive_types/float_adaptor.cppm
-            accessors/primitive_types/int.cppm
-            accessors/primitive_types/uint.cppm
-            accessors/primitive_types/float.cppm
+            values/accessor.cppm
+            values/primitives/int.cppm
+            values/primitives/uint.cppm
+            values/primitives/float.cppm
             values/value.cppm
+            provider/adaptors/primitive_adaptors/int_adaptor.cppm
+            provider/adaptors/primitive_adaptors/uint_adaptor.cppm
+            provider/adaptors/primitive_adaptors/float_adaptor.cppm
     PRIVATE
         types/type_id.cpp
         types/accessor_id.cpp
@@ -78,9 +78,9 @@ target_sources(data_library
         types/categories/numeric_category.cpp
         types/categories/collection_category.cpp
         types/categories/sequenceable_category.cpp
-        accessors/accessor.cpp
-        accessors/primitive_types/int.cpp
-        accessors/primitive_types/uint.cpp
-        accessors/primitive_types/float.cpp
+        values/accessor.cpp
+        values/primitives/int.cpp
+        values/primitives/uint.cpp
+        values/primitives/float.cpp
         values/value.cpp
 )
