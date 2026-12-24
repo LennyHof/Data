@@ -8,6 +8,7 @@
 import data.data_type_for;
 import data.float_type;
 import data.integer_type;
+import data.string_type;
 
 namespace {
 
@@ -24,6 +25,8 @@ static_assert(data::supported_cpp_value<double>);
 static_assert(!data::supported_cpp_value<bool>);
 static_assert(!data::supported_cpp_value<long double>);
 static_assert(!data::supported_cpp_value<std::string>);
+static_assert(data::supported_cpp_value<std::string_view>);
+static_assert(data::supported_cpp_value<std::u8string_view>);
 
 TEST(DataTypeForTests, ReturnsEveryExactPredefinedIntegerType) {
     EXPECT_EQ(data::data_type_for<std::int8_t>(), data::int8());
@@ -39,6 +42,11 @@ TEST(DataTypeForTests, ReturnsEveryExactPredefinedIntegerType) {
 TEST(DataTypeForTests, ReturnsEveryExactPredefinedFloatingType) {
     EXPECT_EQ(data::data_type_for<float>(), data::float32());
     EXPECT_EQ(data::data_type_for<double>(), data::float64());
+}
+
+TEST(DataTypeForTests, ReturnsPredefinedStringViewTypes) {
+    EXPECT_EQ(data::data_type_for<std::string_view>(), data::byte_string());
+    EXPECT_EQ(data::data_type_for<std::u8string_view>(), data::utf8_string());
 }
 
 }  // namespace

@@ -4,6 +4,7 @@ module;
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 module data.value;
@@ -11,6 +12,7 @@ module data.value;
 import data.accessor_id;
 import data.float_type;
 import data.integer_type;
+import data.string_type;
 import data.type_level;
 
 namespace data {
@@ -49,6 +51,20 @@ namespace {
             }
             break;
         }
+        case AccessorId::ByteString: {
+            const auto string = std::dynamic_pointer_cast<const StringType>(type);
+            if (string != nullptr) {
+                return std::make_unique<ByteString>(string);
+            }
+            break;
+        }
+        case AccessorId::Utf8String: {
+            const auto string = std::dynamic_pointer_cast<const StringType>(type);
+            if (string != nullptr) {
+                return std::make_unique<Utf8String>(string);
+            }
+            break;
+        }
         default:
             break;
     }
@@ -71,6 +87,14 @@ namespace {
 
 Value::Value(std::shared_ptr<const DataType> type) : accessor_(make_accessor(std::move(type))) {}
 
+Value::Value(std::string_view value) : Value(byte_string()) {
+    as<ByteString>().set(value);
+}
+
+Value::Value(std::u8string_view value) : Value(utf8_string()) {
+    as<Utf8String>().set(value);
+}
+
 Value::Value(const Value& other) {
     const auto identifier = accessor_identifier(*other.accessor_);
     switch (identifier) {
@@ -82,6 +106,14 @@ Value::Value(const Value& other) {
             return;
         case AccessorId::Float:
             accessor_ = std::make_unique<Float>(static_cast<const Float&>(*other.accessor_));
+            return;
+        case AccessorId::ByteString:
+            accessor_ =
+                std::make_unique<ByteString>(static_cast<const ByteString&>(*other.accessor_));
+            return;
+        case AccessorId::Utf8String:
+            accessor_ =
+                std::make_unique<Utf8String>(static_cast<const Utf8String&>(*other.accessor_));
             return;
         default:
             break;
@@ -115,6 +147,14 @@ auto Value::operator=(const Value& other) -> Value& {
             break;
         case AccessorId::Float:
             static_cast<Float&>(*accessor_) = static_cast<const Float&>(*other.accessor_);
+            break;
+        case AccessorId::ByteString:
+            static_cast<ByteString&>(*accessor_) =
+                static_cast<const ByteString&>(*other.accessor_);
+            break;
+        case AccessorId::Utf8String:
+            static_cast<Utf8String&>(*accessor_) =
+                static_cast<const Utf8String&>(*other.accessor_);
             break;
         default: {
             std::string message = "Value does not support the ";

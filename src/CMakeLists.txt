@@ -49,10 +49,18 @@ target_sources(data_library
             values/primitives/int.cppm
             values/primitives/uint.cppm
             values/primitives/float.cppm
+            values/primitives/byte_string.cppm
+            values/primitives/utf8_string.cppm
             values/value.cppm
+            provider/provider.cppm
+            provider/default_provider.cppm
             provider/adaptors/primitive_adaptors/int_adaptor.cppm
             provider/adaptors/primitive_adaptors/uint_adaptor.cppm
             provider/adaptors/primitive_adaptors/float_adaptor.cppm
+            provider/adaptors/primitive_adaptors/byte_string_adaptor.cppm
+            provider/adaptors/primitive_adaptors/utf8_string_adaptor.cppm
+            provider/default_provider_adaptors/default_byte_string_adaptor.cppm
+            provider/default_provider_adaptors/default_utf8_string_adaptor.cppm
     PRIVATE
         types/type_id.cpp
         types/accessor_id.cpp
@@ -82,5 +90,10 @@ target_sources(data_library
         values/primitives/int.cpp
         values/primitives/uint.cpp
         values/primitives/float.cpp
+        values/primitives/byte_string.cpp
+        values/primitives/utf8_string.cpp
         values/value.cpp
+        provider/default_provider.cpp
+        provider/default_provider_adaptors/default_byte_string_adaptor.cpp
+        provider/default_provider_adaptors/default_utf8_string_adaptor.cpp
 )

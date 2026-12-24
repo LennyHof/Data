@@ -7,12 +7,15 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
 import data.accessor_id;
 import data.accessor;
 import data.boolean_type;
+import data.byte_string_accessor;
+import data.byte_string_adaptor;
 import data.compatibility;
 import data.data_type;
 import data.data_type_for;
@@ -26,6 +29,8 @@ import data.type_id;
 import data.type_level;
 import data.uint_adaptor;
 import data.uint_accessor;
+import data.utf8_string_accessor;
+import data.utf8_string_adaptor;
 import data.value;
 
 namespace {
@@ -96,6 +101,44 @@ public:
     int set_calls = 0;
 };
 
+class ByteProvider final : public data::ByteStringAdaptor {
+public:
+    explicit ByteProvider(std::string initial) : value(std::move(initial)) {}
+
+    void set(const data::StringType&, std::string_view next) override {
+        ++set_calls;
+        value = std::string(next);
+    }
+
+    auto get(const data::StringType&) const -> std::string_view override {
+        ++get_calls;
+        return value;
+    }
+
+    std::string value;
+    mutable int get_calls = 0;
+    int set_calls = 0;
+};
+
+class Utf8Provider final : public data::Utf8StringAdaptor {
+public:
+    explicit Utf8Provider(std::u8string initial) : value(std::move(initial)) {}
+
+    void set(const data::StringType&, std::u8string_view next) override {
+        ++set_calls;
+        value = std::u8string(next);
+    }
+
+    auto get(const data::StringType&) const -> std::u8string_view override {
+        ++get_calls;
+        return value;
+    }
+
+    std::u8string value;
+    mutable int get_calls = 0;
+    int set_calls = 0;
+};
+
 class NoAccessorType final : public data::DataType {
 public:
     NoAccessorType() : DataType(data::TypeId::String, data::TypeLevel::Access, true) {}
@@ -125,12 +168,16 @@ static_assert(std::is_nothrow_move_constructible_v<data::Value>);
 static_assert(std::constructible_from<data::Value, data::Int&&>);
 static_assert(std::constructible_from<data::Value, data::UInt&&>);
 static_assert(std::constructible_from<data::Value, data::Float&&>);
+static_assert(std::constructible_from<data::Value, data::ByteString&&>);
+static_assert(std::constructible_from<data::Value, data::Utf8String&&>);
 static_assert(!std::constructible_from<data::Value, data::Int&>);
 static_assert(!std::constructible_from<data::Value, const data::Int&>);
 static_assert(!std::constructible_from<data::Value, UnsupportedAccessor&&>);
 static_assert(!std::constructible_from<data::Value, bool>);
 static_assert(data::supported_value_accessor<data::Int>);
 static_assert(data::supported_value_accessor<const data::UInt&>);
+static_assert(data::supported_value_accessor<data::ByteString>);
+static_assert(data::supported_value_accessor<data::Utf8String>);
 static_assert(!data::supported_value_accessor<UnsupportedAccessor>);
 
 TEST(ValueTests, DirectConstructionPreservesEveryExactIntegerMapping) {
@@ -459,6 +506,110 @@ TEST(ValueTests, EveryUnlikeNarrowingUsesExactDiagnosticBeforeCast) {
             static_cast<void>(ignored);
         },
         std::invalid_argument);
+}
+
+TEST(ValueTests, DirectStringViewsUsePredefinedTypesAndIndependentStorage) {
+    const std::string_view bytes("A\0B\xff", 4);
+    const std::u8string_view text(u8"A\0\u00e9", 4);
+
+    data::Value byte_value(bytes);
+    data::Value utf8_value(text);
+
+    EXPECT_EQ(byte_value.data_type(), data::byte_string());
+    EXPECT_EQ(byte_value.as<data::ByteString>().get(), bytes);
+    EXPECT_EQ(utf8_value.data_type(), data::utf8_string());
+    EXPECT_EQ(utf8_value.as<data::Utf8String>().get(), text);
+}
+
+TEST(ValueTests, StringTypesConstructExactAccessors) {
+    const auto byte_type = data::make_string(
+        data::StringEncoding::Byte,
+        data::Storage(data::Storage::Mode::FixedCapacity, 8));
+    const auto utf8_type = data::make_string(
+        data::StringEncoding::Utf8,
+        data::Storage(data::Storage::Mode::InitialCapacity, 8));
+
+    data::Value byte_value{std::shared_ptr<const data::DataType>(byte_type)};
+    data::Value utf8_value{std::shared_ptr<const data::DataType>(utf8_type)};
+    EXPECT_EQ(byte_value.data_type(), byte_type);
+    EXPECT_EQ(byte_value.as<data::ByteString>().string_type(), byte_type);
+    EXPECT_EQ(utf8_value.data_type(), utf8_type);
+    EXPECT_EQ(utf8_value.as<data::Utf8String>().string_type(), utf8_type);
+}
+
+TEST(ValueTests, StringCopyMoveAndAssignmentPreserveOwnershipRules) {
+    auto byte_adaptor = std::make_unique<ByteProvider>("snapshot");
+    auto* byte_raw = byte_adaptor.get();
+    data::Value source(data::ByteString(std::move(byte_adaptor), data::byte_string()));
+    data::Value copy(source);
+    EXPECT_EQ(byte_raw->get_calls, 1);
+    byte_raw->value = "changed";
+    EXPECT_EQ(copy.as<data::ByteString>().get(), "snapshot");
+
+    data::Value moved(std::move(source));
+    const int reads_before_move = byte_raw->get_calls;
+    EXPECT_EQ(byte_raw->get_calls, reads_before_move);
+    EXPECT_EQ(moved.as<data::ByteString>().get(), "changed");
+
+    const auto destination_type = data::make_string(
+        data::StringEncoding::Byte,
+        data::Storage(data::Storage::Mode::InitialCapacity, 2));
+    auto destination_adaptor = std::make_unique<ByteProvider>("old");
+    auto* destination_raw = destination_adaptor.get();
+    data::Value destination(
+        data::ByteString(std::move(destination_adaptor), destination_type));
+    destination = copy;
+    EXPECT_EQ(destination.data_type(), destination_type);
+    EXPECT_EQ(destination.as<data::ByteString>().get(), "snapshot");
+    EXPECT_EQ(destination_raw->set_calls, 1);
+
+    auto utf8_adaptor = std::make_unique<Utf8Provider>(u8"utf8");
+    auto* utf8_raw = utf8_adaptor.get();
+    data::Value utf8_source(
+        data::Utf8String(std::move(utf8_adaptor), data::utf8_string()));
+    data::Value utf8_destination(std::u8string_view{u8"old"});
+    utf8_destination = utf8_source;
+    EXPECT_EQ(utf8_destination.as<data::Utf8String>().get(), u8"utf8");
+    EXPECT_EQ(utf8_raw->get_calls, 1);
+}
+
+TEST(ValueTests, UnlikeStringAssignmentAndNarrowingRejectBeforeProviderCalls) {
+    auto byte_adaptor = std::make_unique<ByteProvider>("bytes");
+    auto* byte_raw = byte_adaptor.get();
+    data::Value byte(
+        data::ByteString(std::move(byte_adaptor), data::byte_string()));
+    auto utf8_adaptor = std::make_unique<Utf8Provider>(u8"text");
+    auto* utf8_raw = utf8_adaptor.get();
+    data::Value utf8(
+        data::Utf8String(std::move(utf8_adaptor), data::utf8_string()));
+
+    EXPECT_THROW(
+        byte = utf8,
+        std::invalid_argument);
+    EXPECT_EQ(byte_raw->get_calls, 0);
+    EXPECT_EQ(byte_raw->set_calls, 0);
+    EXPECT_EQ(utf8_raw->get_calls, 0);
+    EXPECT_EQ(utf8_raw->set_calls, 0);
+
+    try {
+        static_cast<void>(byte.as<data::Utf8String>());
+        FAIL() << "Expected string narrowing mismatch";
+    } catch (const std::invalid_argument& error) {
+        EXPECT_STREQ(error.what(), "Value is a ByteString, not a Utf8String.");
+    }
+}
+
+TEST(ValueTests, StringReadOnlyAssignmentRejectsBeforeSourceRead) {
+    auto source_adaptor = std::make_unique<ByteProvider>("source");
+    auto* source_raw = source_adaptor.get();
+    data::Value source(
+        data::ByteString(std::move(source_adaptor), data::byte_string()));
+    data::Value destination(std::string_view{"old"});
+    destination.as<data::ByteString>().set_read_only();
+
+    EXPECT_THROW(destination = source, std::invalid_argument);
+    EXPECT_EQ(source_raw->get_calls, 0);
+    EXPECT_EQ(destination.as<data::ByteString>().get(), "old");
 }
 
 }  // namespace

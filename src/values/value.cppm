@@ -12,11 +12,13 @@ export module data.value;
 
 import data.accessor;
 import data.accessor_id;
+import data.byte_string_accessor;
 import data.data_type;
 import data.data_type_for;
 import data.int_accessor;
 import data.uint_accessor;
 import data.float_accessor;
+import data.utf8_string_accessor;
 
 namespace data {
 
@@ -28,10 +30,12 @@ concept supported_value_accessor =
     std::derived_from<std::remove_cvref_t<T>, Accessor> &&
     (std::same_as<std::remove_cvref_t<T>, Int> ||
      std::same_as<std::remove_cvref_t<T>, UInt> ||
-     std::same_as<std::remove_cvref_t<T>, Float>);
+    std::same_as<std::remove_cvref_t<T>, Float> ||
+    std::same_as<std::remove_cvref_t<T>, ByteString> ||
+    std::same_as<std::remove_cvref_t<T>, Utf8String>);
 
 /**
- * @brief An exclusive owner of one initialized numeric accessor.
+ * @brief An exclusive owner of one initialized supported accessor.
  */
 export class Value final {
 public:
@@ -61,11 +65,26 @@ public:
     explicit Value(std::shared_ptr<const DataType> type);
 
     /**
+     * @brief Create an independent predefined byte-string value.
+     * @param value Exact bytes to copy into default-provider storage.
+     */
+    explicit Value(std::string_view value);
+
+    /**
+     * @brief Create an independent predefined UTF-8-string value.
+     * @param value Exact UTF-8 code units to copy into default-provider storage.
+     */
+    explicit Value(std::u8string_view value);
+
+    /**
      * @brief Create a value from a supported C++ numeric value.
      * @param value The exact numeric value to store.
      * @throws std::invalid_argument When concrete range or finite-value validation fails.
      */
-    template <supported_cpp_value T>
+    template <typename T>
+        requires (supported_cpp_value<T> &&
+                  !std::same_as<T, std::string_view> &&
+                  !std::same_as<T, std::u8string_view>)
     explicit Value(T value) : Value(data_type_for<T>()) {
         switch (*data_type()->accessor_id()) {
             case AccessorId::Int:
